@@ -2128,7 +2128,7 @@ class _PoetryShellState extends State<PoetryShell> {
                 child: ListTile(
                   leading: Icon(Icons.admin_panel_settings_rounded, color: colors.primary),
                   title: const Text('د اډمین مدیریت', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
-                  subtitle: const Text('شعرونه او ټیلیګرام اداره کړئ', style: TextStyle(fontSize: 10)),
+                  subtitle: const Text('شعرونه او انځوریز البومونه اداره کړئ', style: TextStyle(fontSize: 10)),
                   trailing: Icon(Icons.arrow_back_ios_new_rounded, size: 13, color: colors.primary),
                   onTap: () {
                     Navigator.pop(context);
@@ -2530,83 +2530,47 @@ class _PoetryShellState extends State<PoetryShell> {
     )));
   }
 
-  Widget _shortVideosHomeSection() {
+  Widget _imageAlbumsHomeSection() {
     return StreamBuilder<DatabaseEvent>(
-      stream: FirebaseDatabase.instance.ref('short_videos').onValue,
+      stream: FirebaseDatabase.instance.ref('image_albums').onValue,
       builder: (context, snapshot) {
         final raw = snapshot.data?.snapshot.value;
-        final videos = <Map<String, dynamic>>[];
-        if (raw is Map) {
-          for (final entry in raw.entries) {
-            if (entry.value is Map) {
-              final item = Map<String, dynamic>.from(entry.value as Map)
-                ..['id'] = entry.key.toString();
-              if (item['isPublished'] == true && (item['embedUrl'] ?? '').toString().isNotEmpty) {
-                videos.add(item);
-              }
-            }
-          }
+        final albums = <Map<String, dynamic>>[];
+        if (raw is Map) for (final entry in raw.entries) {
+          if (entry.value is Map) albums.add(Map<String, dynamic>.from(entry.value as Map)..['id'] = entry.key.toString());
         }
-        videos.sort((a, b) => ((b['createdAt'] ?? 0) as num).compareTo((a['createdAt'] ?? 0) as num));
-        if (videos.isEmpty) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 13, 16, 9),
+        albums.sort((a, b) => ((b['createdAt'] ?? 0) as num).compareTo((a['createdAt'] ?? 0) as num));
+        return Padding(padding: const EdgeInsets.fromLTRB(16, 13, 16, 9),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Icon(Icons.video_collection_rounded, color: Color(0xFF16A6A0), size: 22),
-              const SizedBox(width: 8),
-              Expanded(child: Text(_tr('لنډې ویډیوګانې', 'ویدیوهای کوتاه', 'Short videos'),
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
-              TextButton(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => ShortVideoFeedPage(videos: videos))),
-                child: Text(_tr('ټولې وګورئ', 'مشاهده همه', 'View all')),
-              ),
+              const Icon(Icons.photo_library_rounded, color: Color(0xFFB28A4A), size: 22), const SizedBox(width: 8),
+              Expanded(child: Text(_tr('انځوریز البومونه', 'آلبوم‌های تصویری', 'Image albums'),
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
             ]),
-            SizedBox(
-              height: 150,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: videos.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 10),
-                itemBuilder: (context, index) {
-                  final video = videos[index];
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(17),
-                    onTap: () => Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => ShortVideoFeedPage(videos: videos, initialIndex: index))),
-                    child: Container(
-                      width: 112,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(17),
-                        gradient: const LinearGradient(
-                          begin: Alignment.topLeft, end: Alignment.bottomRight,
-                          colors: [Color(0xFF173D69), Color(0xFF167D83), Color(0xFF20263D)]),
-                      ),
-                      child: Stack(fit: StackFit.expand, children: [
-                        Positioned(
-                          right: 0, left: 0, top: 0, bottom: 0,
-                          child: Center(child: Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(color: Colors.white.withValues(alpha: .18),
-                              shape: BoxShape.circle),
-                            child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 34))),
-                        ),
-                        Positioned(left: 8, right: 8, bottom: 9,
-                          child: Text((video['caption'] ?? video['channelTitle'] ?? 'ویډیو').toString(),
-                            maxLines: 2, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontSize: 10,
-                              fontWeight: FontWeight.w800))),
-                      ]),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ]),
-        );
-      },
-    );
+            const SizedBox(height: 10),
+            if (!snapshot.hasData) const SizedBox(height: 90, child: Center(child: CircularProgressIndicator()))
+            else if (albums.isEmpty) Container(width: double.infinity, padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .45), borderRadius: BorderRadius.circular(20)),
+              child: Text(_tr('تر اوسه انځوریز البوم نشته.', 'هنوز آلبوم تصویری وجود ندارد.', 'No image albums yet.'), textAlign: TextAlign.center))
+            else SizedBox(height: 164, child: ListView.separated(
+              scrollDirection: Axis.horizontal, itemCount: albums.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                final album = albums[index]; final cover = (album['coverUrl'] ?? '').toString();
+                return InkWell(borderRadius: BorderRadius.circular(22),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ImageAlbumViewerPage(album: album))),
+                  child: SizedBox(width: 132, child: ClipRRect(borderRadius: BorderRadius.circular(22),
+                    child: Stack(fit: StackFit.expand, children: [
+                      if (cover.isNotEmpty) Image.network(cover, fit: BoxFit.cover)
+                      else Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF174E48), Color(0xFFB28A4A)])),
+                        child: const Icon(Icons.photo_library_rounded, color: Colors.white, size: 42)),
+                      const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xCC000000)]))),
+                      Positioned(right: 10, left: 10, bottom: 10, child: Text((album['title'] ?? 'انځوریز البوم').toString(),
+                        maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900))),
+                    ]))));
+              })),
+          ]));
+      });
   }
 
   Widget _homePage() {
@@ -2617,7 +2581,7 @@ class _PoetryShellState extends State<PoetryShell> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(top: 24),
         children: [
-          _shortVideosHomeSection(),
+          _imageAlbumsHomeSection(),
           if (_loadingPoems)
             const Padding(padding: EdgeInsets.all(45), child: Center(child: CircularProgressIndicator()))
           else if (_databaseError != null)
@@ -2834,7 +2798,7 @@ class _PoetryShellState extends State<PoetryShell> {
             itemBuilder: (context, entry, index) =>
               _horizontalPoetCard(entry.key, _poetNames[entry.key] ?? '', entry.value)))),
         ],
-        SliverToBoxAdapter(child: _shortVideosHomeSection()),
+        SliverToBoxAdapter(child: _imageAlbumsHomeSection()),
       ],
     ));
   }
@@ -3853,7 +3817,7 @@ class _AdminHomeState extends State<AdminHome> {
   Widget build(BuildContext context) {
     final pages = [
       const PoemsAdminPage(),
-      const TelegramArchiveAdminPage(),
+      const ImageAlbumsAdminPage(),
       const SimpleListAdmin(path: 'poets', title: 'شاعران'),
       const GalleryAdminPage(),
     ];
@@ -3869,7 +3833,7 @@ class _AdminHomeState extends State<AdminHome> {
         onDestinationSelected: (v) => setState(() => tab = v),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'شعرونه'),
-          NavigationDestination(icon: Icon(Icons.telegram), selectedIcon: Icon(Icons.telegram), label: 'ټیلیګرام'),
+          NavigationDestination(icon: Icon(Icons.photo_library_outlined), selectedIcon: Icon(Icons.photo_library), label: 'البومونه'),
           NavigationDestination(icon: Icon(Icons.people_outline), label: 'شاعران'),
           NavigationDestination(icon: Icon(Icons.photo_library_outlined), label: 'ګالري'),
         ]),
@@ -5851,58 +5815,106 @@ class _PoemDetailScreenState extends State<PoemDetailScreen> {
   }
 }
 
-class GalleryAdminPage extends StatelessWidget {
-  const GalleryAdminPage({super.key});
-  Future<void> upload(BuildContext context) async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1800);
-    if (file == null) return;
+class ImageAlbumsAdminPage extends StatefulWidget {
+  const ImageAlbumsAdminPage({super.key});
+  @override
+  State<ImageAlbumsAdminPage> createState() => _ImageAlbumsAdminPageState();
+}
+class _ImageAlbumsAdminPageState extends State<ImageAlbumsAdminPage> {
+  bool busy = false;
+  Future<void> _createAlbum() async {
+    final controller = TextEditingController();
+    final title = await showDialog<String>(context: context, builder: (context) => AlertDialog(
+      title: const Text('نوی انځوریز البوم'),
+      content: TextField(controller: controller, autofocus: true, decoration: const InputDecoration(labelText: 'د البوم نوم')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('لغوه')),
+        FilledButton(onPressed: () { if (controller.text.trim().isNotEmpty) Navigator.pop(context, controller.text.trim()); }, child: const Text('جوړول')),
+      ]));
+    controller.dispose(); if (title == null || title.isEmpty) return;
+    await FirebaseDatabase.instance.ref('image_albums').push().set({'title': title, 'createdAt': ServerValue.timestamp, 'createdBy': FirebaseAuth.instance.currentUser?.uid});
+  }
+  Future<void> _addImages(String albumId) async {
+    if (busy) return;
+    final files = await ImagePicker().pickMultiImage(imageQuality: 85, maxWidth: 2000);
+    if (files.isEmpty) return;
+    setState(() => busy = true);
     try {
-      final url = await uploadImageToCloudinary(file);
-      final ref = FirebaseDatabase.instance.ref('gallery').push();
-      await ref.set({'name': file.name, 'url': url,
-        'createdAt': ServerValue.timestamp, 'createdBy': FirebaseAuth.instance.currentUser?.uid});
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('انځور Cloudinary ته پورته او لینک یې خوندي شو.')));
+      final albumRef = FirebaseDatabase.instance.ref('image_albums/$albumId');
+      for (final file in files) {
+        final url = await uploadImageToCloudinary(file);
+        await albumRef.child('images').push().set({'url': url, 'name': file.name, 'createdAt': ServerValue.timestamp});
+        final current = await albumRef.child('coverUrl').get();
+        if (!current.exists || (current.value ?? '').toString().isEmpty) await albumRef.child('coverUrl').set(url);
+      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(files.length.toString() + ' انځورونه البوم ته اضافه شول.')));
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('اپلوډ ناکام شو: $e')));
-    }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('د انځورونو اپلوډ ناکام شو: ' + e.toString())));
+    } finally { if (mounted) setState(() => busy = false); }
   }
   @override
-  Widget build(BuildContext context) => StreamBuilder<DatabaseEvent>(
-    stream: FirebaseDatabase.instance.ref('gallery').onValue,
-    builder: (context, snap) {
-      final raw = snap.data?.snapshot.value;
-      final entries = raw is Map ? raw.entries.toList().reversed.toList() : <dynamic>[];
-      return Column(children: [
-        Padding(padding: const EdgeInsets.all(15), child: Container(
-          padding: const EdgeInsets.all(17),
-          decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF174E48), Color(0xFF398D79), Color(0xFFB28A4A)]), borderRadius: BorderRadius.circular(22)),
-          child: Row(children: [
-            const Icon(Icons.photo_library_rounded, color: Colors.white, size: 34), const SizedBox(width: 12),
-            const Expanded(child: Text('د انځورونو ګالري\nانځورونه یو ځل پورته کړئ او بیا یې په شعر، کټګورۍ او شاعر کې وکاروئ',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, height: 1.6))),
-            IconButton.filledTonal(onPressed: () => upload(context), icon: const Icon(Icons.add_photo_alternate_outlined)),
-          ]))),
-        Expanded(child: !snap.hasData ? const Center(child: CircularProgressIndicator())
-          : entries.isEmpty ? const Center(child: Text('ګالري تشه ده؛ لومړی انځور پورته کړئ.'))
-          : GridView.builder(padding: const EdgeInsets.all(12),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: .9),
-            itemCount: entries.length, itemBuilder: (context, i) {
-              final id = entries[i].key.toString();
-              final d = Map<String, dynamic>.from(entries[i].value as Map);
-              return Card(clipBehavior: Clip.antiAlias, child: Column(children: [
-                Expanded(child: Stack(fit: StackFit.expand, children: [
-                  Image.network((d['url'] ?? '').toString(), fit: BoxFit.cover),
-                  Positioned(top: 4, right: 4, child: IconButton.filledTonal(icon: const Icon(Icons.delete_outline, color: Colors.red),
-                    onPressed: () async {
-                      await FirebaseDatabase.instance.ref('gallery/$id').remove();
-                    })),
-                ])),
-                Padding(padding: const EdgeInsets.all(8), child: Text((d['name'] ?? 'انځور').toString(), maxLines: 1, overflow: TextOverflow.ellipsis)),
-              ]));
+  Widget build(BuildContext context) => Stack(children: [
+    StreamBuilder<DatabaseEvent>(stream: FirebaseDatabase.instance.ref('image_albums').onValue,
+      builder: (context, snap) {
+        final raw = snap.data?.snapshot.value;
+        final entries = raw is Map ? raw.entries.toList().reversed.toList() : <dynamic>[];
+        return Column(children: [
+          Padding(padding: const EdgeInsets.all(15), child: Container(padding: const EdgeInsets.all(17),
+            decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF174E48), Color(0xFF398D79), Color(0xFFB28A4A)]), borderRadius: BorderRadius.circular(22)),
+            child: Row(children: [
+              const Icon(Icons.photo_library_rounded, color: Colors.white, size: 34), const SizedBox(width: 12),
+              const Expanded(child: Text('انځوریز البومونه\nالبوم جوړ کړئ او څو انځورونه پکې پورته کړئ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, height: 1.6))),
+              IconButton.filledTonal(onPressed: _createAlbum, icon: const Icon(Icons.create_new_folder_outlined)),
+            ]))),
+          Expanded(child: !snap.hasData ? const Center(child: CircularProgressIndicator())
+            : entries.isEmpty ? const Center(child: Text('تر اوسه البوم نشته؛ لومړی البوم جوړ کړئ.'))
+            : ListView.builder(padding: const EdgeInsets.all(12), itemCount: entries.length, itemBuilder: (context, i) {
+              final id = entries[i].key.toString(); final d = Map<String, dynamic>.from(entries[i].value as Map);
+              final count = d['images'] is Map ? (d['images'] as Map).length : 0;
+              return Card(margin: const EdgeInsets.only(bottom: 12), clipBehavior: Clip.antiAlias,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                child: ListTile(
+                  leading: ClipRRect(borderRadius: BorderRadius.circular(12), child: SizedBox(width: 58, height: 58,
+                    child: (d['coverUrl'] ?? '').toString().isNotEmpty ? Image.network(d['coverUrl'].toString(), fit: BoxFit.cover)
+                      : const ColoredBox(color: Color(0xFFE8DFD0), child: Icon(Icons.photo_library_rounded)))),
+                  title: Text((d['title'] ?? 'بې نومه البوم').toString(), style: const TextStyle(fontWeight: FontWeight.w900)),
+                  subtitle: Text(count.toString() + ' انځورونه'),
+                  trailing: PopupMenuButton<String>(onSelected: (v) async {
+                    if (v == 'add') await _addImages(id);
+                    if (v == 'delete') await FirebaseDatabase.instance.ref('image_albums/$id').remove();
+                  }, itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'add', child: Text('انځورونه زیاتول')),
+                    PopupMenuItem(value: 'delete', child: Text('البوم ړنګول')),
+                  ]),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ImageAlbumViewerPage(album: {...d, 'id': id}))),
+                ));
             })),
-      ]);
-    });
+        ]);
+      }),
+    if (busy) const Positioned.fill(child: ColoredBox(color: Color(0x55000000), child: Center(child: CircularProgressIndicator()))),
+  ]);
+}
+
+class ImageAlbumViewerPage extends StatelessWidget {
+  const ImageAlbumViewerPage({super.key, required this.album});
+  final Map<String, dynamic> album;
+  @override
+  Widget build(BuildContext context) {
+    final raw = album['images']; final images = <Map<String, dynamic>>[];
+    if (raw is Map) for (final entry in raw.entries) {
+      if (entry.value is Map) images.add(Map<String, dynamic>.from(entry.value as Map));
+    }
+    images.sort((a, b) => ((a['createdAt'] ?? 0) as num).compareTo((b['createdAt'] ?? 0) as num));
+    return Scaffold(appBar: AppBar(title: Text((album['title'] ?? 'انځوریز البوم').toString())),
+      body: images.isEmpty ? const Center(child: Text('په دې البوم کې تر اوسه انځور نشته.'))
+        : PageView.builder(itemCount: images.length, itemBuilder: (context, index) => Column(children: [
+          Expanded(child: InteractiveViewer(minScale: 1, maxScale: 4,
+            child: Center(child: Image.network((images[index]['url'] ?? '').toString(), fit: BoxFit.contain,
+              loadingBuilder: (context, child, progress) => progress == null ? child : const Center(child: CircularProgressIndicator()),
+              errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, size: 60))))),
+          Padding(padding: const EdgeInsets.all(12), child: Text((index + 1).toString() + ' / ' + images.length.toString(), style: const TextStyle(fontWeight: FontWeight.w800))),
+        ])));
+  }
 }
 
 class PoemEditor extends StatefulWidget {
