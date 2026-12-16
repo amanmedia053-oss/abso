@@ -3819,7 +3819,6 @@ class _AdminHomeState extends State<AdminHome> {
       const PoemsAdminPage(),
       const ImageAlbumsAdminPage(),
       const SimpleListAdmin(path: 'poets', title: 'شاعران'),
-      const GalleryAdminPage(),
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('د ادبي خزانه مدیریت'),
@@ -3835,7 +3834,7 @@ class _AdminHomeState extends State<AdminHome> {
           NavigationDestination(icon: Icon(Icons.menu_book_outlined), selectedIcon: Icon(Icons.menu_book), label: 'شعرونه'),
           NavigationDestination(icon: Icon(Icons.photo_library_outlined), selectedIcon: Icon(Icons.photo_library), label: 'البومونه'),
           NavigationDestination(icon: Icon(Icons.people_outline), label: 'شاعران'),
-          NavigationDestination(icon: Icon(Icons.photo_library_outlined), label: 'ګالري'),
+
         ]),
     );
   }
