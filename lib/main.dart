@@ -1,3 +1,4 @@
+// Guest-first authentication flow and swipeable image albums.
 import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'dart:async';
