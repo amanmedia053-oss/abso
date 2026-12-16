@@ -3010,10 +3010,95 @@ class _PoetryShellState extends State<PoetryShell> {
         ),
       );
     }
-    return PagedListView<Poem>(
-      key: const PageStorageKey('favorites'), items: saved,
-      padding: const EdgeInsets.all(14),
-      itemBuilder: (context, poem, index) => _poemCard(poem),
+    return GridView.builder(
+      key: const PageStorageKey('favorites'),
+      physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 20),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 9,
+        mainAxisSpacing: 11,
+        childAspectRatio: .62,
+      ),
+      itemCount: saved.length,
+      itemBuilder: (context, index) {
+        final poem = saved[index];
+        final colors = Theme.of(context).colorScheme;
+        final isSaved = favorites.contains(poem.id);
+        return Card(
+          clipBehavior: Clip.antiAlias,
+          margin: EdgeInsets.zero,
+          elevation: 2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(23)),
+          child: InkWell(
+            onTap: () => _openPoem(poem),
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topRight,
+                  end: Alignment.bottomLeft,
+                  colors: [colors.surface, colors.surfaceContainerLow.withValues(alpha: .82)],
+                ),
+                border: Border(right: BorderSide(color: colors.secondary, width: 3)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(7, 8, 8, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(children: [
+                      Expanded(child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: .09),
+                          borderRadius: BorderRadius.circular(9),
+                        ),
+                        child: Text(poem.category, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 8, color: colors.primary, fontWeight: FontWeight.w800)),
+                      )),
+                      const SizedBox(width: 2),
+                      InkWell(
+                        onTap: () => _toggleFavorite(poem),
+                        borderRadius: BorderRadius.circular(20),
+                        child: Padding(padding: const EdgeInsets.all(3),
+                          child: Icon(isSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                            color: isSaved ? colors.error : colors.primary, size: 16)),
+                      ),
+                    ]),
+                    const SizedBox(height: 7),
+                    if (poem.imageUrl != null && poem.imageUrl!.isNotEmpty)
+                      ClipRRect(borderRadius: BorderRadius.circular(12),
+                        child: Image.network(poem.imageUrl!, height: 62, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => const SizedBox.shrink())),
+                    if (poem.imageUrl != null && poem.imageUrl!.isNotEmpty) const SizedBox(height: 6),
+                    Text(poem.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontSize: 12, height: 1.35, fontWeight: FontWeight.w900, color: colors.primary)),
+                    if (poem.poet.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(poem.poet, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: 9, color: colors.onSurfaceVariant, fontWeight: FontWeight.w700)),
+                    ],
+                    const SizedBox(height: 6),
+                    Expanded(child: Container(
+                      width: double.infinity, padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerHighest.withValues(alpha: .48),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Text(poem.lines.join('\\n'), maxLines: 4, overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: 10, height: 1.45, color: colors.onSurface)),
+                    )),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
