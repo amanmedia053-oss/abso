@@ -460,39 +460,14 @@ class _AbsoAppState extends State<AbsoApp> {
 }
 
 
-class AuthGate extends StatefulWidget {
+class AuthGate extends StatelessWidget {
   const AuthGate({super.key, required this.child});
   final Widget child;
 
+  // Browsing the app never requires registration. Authentication is requested
+  // only when a guest tries to comment or opens account registration in Settings.
   @override
-  State<AuthGate> createState() => _AuthGateState();
-}
-
-class _AuthGateState extends State<AuthGate> {
-  // Keep one auth stream for the lifetime of this gate. Creating a new
-  // authStateChanges() stream on every parent rebuild makes StreamBuilder
-  // unsubscribe/re-subscribe, briefly showing its loading state and
-  // disposing the entire app shell (including the current page and scroll).
-  late final Stream<User?> _authChanges =
-      FirebaseAuth.instance.authStateChanges();
-
-  @override
-  Widget build(BuildContext context) => StreamBuilder<User?>(
-    stream: _authChanges,
-    builder: (context, snapshot) {
-      if (snapshot.connectionState == ConnectionState.waiting) {
-        return const Scaffold(body: Center(child: CircularProgressIndicator()));
-      }
-      final user = snapshot.data;
-      if (user != null) return widget.child;
-      return AccountAccessPage(
-        allowGuest: true,
-        onSkip: () => Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => widget.child),
-        ),
-      );
-    },
-  );
+  Widget build(BuildContext context) => child;
 }
 
 class AccountAccessPage extends StatefulWidget {
@@ -3076,9 +3051,16 @@ class _PoetryShellState extends State<PoetryShell> {
                 ? Icon(Icons.person_rounded, color: colors.primary, size: 29) : null),
             const SizedBox(width: 13),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(_tr('زما پروفایل', 'پروفایل من', 'My profile'), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+              Text(
+                FirebaseAuth.instance.currentUser == null || FirebaseAuth.instance.currentUser!.isAnonymous
+                  ? _tr('ثبت نام / ننوتل', 'ثبت نام / ورود', 'Register / Sign in')
+                  : _tr('زما پروفایل', 'پروفایل من', 'My profile'),
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
               const SizedBox(height: 4),
-              Text(_profileName.isEmpty ? _tr('د تبصرو لپاره خپل نوم ثبت کړئ', 'برای نظر دادن نام خود را ثبت کنید', 'Set your name to comment') : _profileName,
+              Text(
+                FirebaseAuth.instance.currentUser == null || FirebaseAuth.instance.currentUser!.isAnonymous
+                  ? _tr('حساب یوازې له تنظیماتو جوړ کړئ؛ د اپ کارولو لپاره اړتیا نشته', 'برای استفاده از برنامه ثبت نام لازم نیست', 'Registration is optional; browse freely')
+                  : (_profileName.isEmpty ? _tr('خپل پروفایل سمبال کړئ', 'پروفایل خود را مدیریت کنید', 'Manage your profile') : _profileName),
                 style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant)),
             ])),
             Icon(Icons.edit_rounded, color: colors.primary),
