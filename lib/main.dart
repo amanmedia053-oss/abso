@@ -3679,7 +3679,11 @@ class _PoetryShellState extends State<PoetryShell> {
   Widget _poemCard(Poem poem) {
     final colors = Theme.of(context).colorScheme;
     final saved = favorites.contains(poem.id);
-    return Card(clipBehavior: Clip.antiAlias, margin: const EdgeInsets.only(bottom: 14),
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      margin: const EdgeInsets.only(bottom: 16, left: 2, right: 2),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       child: InkWell(onTap: () => _openPoem(poem),
         child: Container(
           decoration: BoxDecoration(
