@@ -6090,7 +6090,15 @@ class ImageAlbumViewerPage extends StatelessWidget {
               itemCount: images.length,
               itemBuilder: (context, index) {
                 final url = (images[index]['url'] ?? '').toString();
-                return InkWell(
+                return TweenAnimationBuilder<double>(
+                  tween: Tween<double>(begin: 0.0, end: 1.0),
+                  duration: Duration(milliseconds: 320 + (index % 9) * 45),
+                  curve: Curves.easeOutBack,
+                  builder: (context, value, child) => Opacity(
+                    opacity: value.clamp(0.0, 1.0),
+                    child: Transform.scale(scale: .88 + (.12 * value), child: child),
+                  ),
+                  child: InkWell(
                   borderRadius: BorderRadius.circular(15),
                   onTap: () => Navigator.push(
                     context,
@@ -6109,11 +6117,14 @@ class ImageAlbumViewerPage extends StatelessWidget {
                       children: [
                         Container(color: Theme.of(context).colorScheme.surfaceContainerHighest),
                         if (url.isNotEmpty)
-                          Image.network(
-                            url,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => const Center(
-                              child: Icon(Icons.broken_image_outlined, size: 30),
+                          Hero(
+                            tag: 'album-photo-$index-$url',
+                            child: Image.network(
+                              url,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const Center(
+                                child: Icon(Icons.broken_image_outlined, size: 30),
+                              ),
                             ),
                           )
                         else
@@ -6136,6 +6147,7 @@ class ImageAlbumViewerPage extends StatelessWidget {
                       ],
                     ),
                   ),
+                ),
                 );
               },
             ),
@@ -6200,16 +6212,19 @@ class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
                     maxScale: 4,
                     child: url.isEmpty
                         ? const Icon(Icons.broken_image_outlined, color: Colors.white, size: 64)
-                        : Image.network(
-                            url,
-                            fit: BoxFit.contain,
-                            width: double.infinity,
-                            loadingBuilder: (context, child, progress) =>
-                                progress == null ? child : const Center(child: CircularProgressIndicator()),
-                            errorBuilder: (_, __, ___) => const Icon(
-                              Icons.broken_image_outlined,
-                              color: Colors.white,
-                              size: 64,
+                        : Hero(
+                            tag: 'album-photo-$index-$url',
+                            child: Image.network(
+                              url,
+                              fit: BoxFit.contain,
+                              width: double.infinity,
+                              loadingBuilder: (context, child, progress) =>
+                                  progress == null ? child : const Center(child: CircularProgressIndicator()),
+                              errorBuilder: (_, __, ___) => const Icon(
+                                Icons.broken_image_outlined,
+                                color: Colors.white,
+                                size: 64,
+                              ),
                             ),
                           ),
                   ),
