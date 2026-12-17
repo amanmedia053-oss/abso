@@ -6,6 +6,7 @@ import 'package:firebase_database/firebase_database.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 const String _supabaseUrl = 'https://dpqkuqmggomliyfbqapc.supabase.co';
 const String _supabasePublishableKey = 'sb_publishable_sUSJ-Z8vQ5WkXlPo3fDnew_PWfS65nb';
@@ -18,6 +19,8 @@ class AppNotificationService {
   static StreamSubscription<User?>? _authSubscription;
   static StreamSubscription<String>? _tokenSubscription;
   static bool _initialized = false;
+  static String? _activeUid;
+  static String? _activeTokenKey;
   static const AndroidNotificationChannel _channel = AndroidNotificationChannel(
     'adabi_notifications',
     'ادبي خزانه خبرتیاوې',
@@ -75,17 +78,29 @@ class AppNotificationService {
   }
 
   static Future<void> _registerCurrentUser(User? user) async {
-    if (user == null) return;
+    if (user == null) {
+      if (_activeUid != null && _activeTokenKey != null) {
+        try { await FirebaseDatabase.instance.ref('fcm_tokens/$_activeUid/$_activeTokenKey').remove(); } catch (_) {}
+      }
+      _activeUid = null;
+      _activeTokenKey = null;
+      return;
+    }
     try {
+      if (_activeUid != null && _activeUid != user.uid && _activeTokenKey != null) {
+        try { await FirebaseDatabase.instance.ref('fcm_tokens/$_activeUid/$_activeTokenKey').remove(); } catch (_) {}
+      }
+      final local = await SharedPreferences.getInstance();
+      final poemEnabled = local.getBool('poem_notifications_enabled') ?? true;
+      final imageEnabled = local.getBool('image_notifications_enabled') ?? true;
+      final prefRef = FirebaseDatabase.instance.ref('notification_preferences/${user.uid}');
+      final prefs = await prefRef.get();
+      if (!prefs.child('poems').exists) await prefRef.child('poems').set(poemEnabled);
+      if (!prefs.child('images').exists) await prefRef.child('images').set(imageEnabled);
       final allowed = await _requestPermission();
       if (!allowed) return;
       final token = await _messaging.getToken();
       if (token != null && token.isNotEmpty) await _saveToken(user.uid, token);
-      final prefs = await FirebaseDatabase.instance.ref('notification_preferences/${user.uid}').get();
-      if (!prefs.exists) {
-        await FirebaseDatabase.instance.ref('notification_preferences/${user.uid}')
-            .set({'poems': true, 'images': true});
-      }
     } catch (_) {
       // Push registration must never prevent normal app startup.
     }
@@ -94,6 +109,8 @@ class AppNotificationService {
   static Future<void> _saveToken(String uid, String token) async {
     final key = base64Url.encode(utf8.encode(token)).replaceAll('=', '');
     await FirebaseDatabase.instance.ref('fcm_tokens/$uid/$key').set(token);
+    _activeUid = uid;
+    _activeTokenKey = key;
   }
 
   static Future<void> setPreference(String type, bool enabled) async {
