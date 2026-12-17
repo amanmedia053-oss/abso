@@ -6058,22 +6058,178 @@ class _ImageAlbumsAdminPageState extends State<ImageAlbumsAdminPage> {
 class ImageAlbumViewerPage extends StatelessWidget {
   const ImageAlbumViewerPage({super.key, required this.album});
   final Map<String, dynamic> album;
+
   @override
   Widget build(BuildContext context) {
-    final raw = album['images']; final images = <Map<String, dynamic>>[];
-    if (raw is Map) for (final entry in raw.entries) {
-      if (entry.value is Map) images.add(Map<String, dynamic>.from(entry.value as Map));
+    final raw = album['images'];
+    final images = <Map<String, dynamic>>[];
+    if (raw is Map) {
+      for (final entry in raw.entries) {
+        if (entry.value is Map) {
+          images.add(Map<String, dynamic>.from(entry.value as Map));
+        }
+      }
     }
-    images.sort((a, b) => ((a['createdAt'] ?? 0) as num).compareTo((b['createdAt'] ?? 0) as num));
-    return Scaffold(appBar: AppBar(title: Text((album['title'] ?? 'انځوریز البوم').toString())),
-      body: images.isEmpty ? const Center(child: Text('په دې البوم کې تر اوسه انځور نشته.'))
-        : PageView.builder(itemCount: images.length, itemBuilder: (context, index) => Column(children: [
-          Expanded(child: InteractiveViewer(minScale: 1, maxScale: 4,
-            child: Center(child: Image.network((images[index]['url'] ?? '').toString(), fit: BoxFit.contain,
-              loadingBuilder: (context, child, progress) => progress == null ? child : const Center(child: CircularProgressIndicator()),
-              errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, size: 60))))),
-          Padding(padding: const EdgeInsets.all(12), child: Text((index + 1).toString() + ' / ' + images.length.toString(), style: const TextStyle(fontWeight: FontWeight.w800))),
-        ])));
+    images.sort((a, b) =>
+        ((a['createdAt'] ?? 0) as num).compareTo((b['createdAt'] ?? 0) as num));
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text((album['title'] ?? 'انځوریز البوم').toString()),
+      ),
+      body: images.isEmpty
+          ? const Center(child: Text('په دې البوم کې تر اوسه انځور نشته.'))
+          : GridView.builder(
+              padding: const EdgeInsets.all(12),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 9,
+                mainAxisSpacing: 9,
+                childAspectRatio: .82,
+              ),
+              itemCount: images.length,
+              itemBuilder: (context, index) {
+                final url = (images[index]['url'] ?? '').toString();
+                return InkWell(
+                  borderRadius: BorderRadius.circular(15),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ImageAlbumSwipePage(
+                        images: images,
+                        initialIndex: index,
+                        title: (album['title'] ?? 'انځوریز البوم').toString(),
+                      ),
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(15),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Container(color: Theme.of(context).colorScheme.surfaceContainerHighest),
+                        if (url.isNotEmpty)
+                          Image.network(
+                            url,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => const Center(
+                              child: Icon(Icons.broken_image_outlined, size: 30),
+                            ),
+                          )
+                        else
+                          const Center(child: Icon(Icons.photo_outlined, size: 30)),
+                        Positioned(
+                          right: 6,
+                          bottom: 6,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: .55),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              (index + 1).toString(),
+                              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
+
+class ImageAlbumSwipePage extends StatefulWidget {
+  const ImageAlbumSwipePage({
+    super.key,
+    required this.images,
+    required this.initialIndex,
+    required this.title,
+  });
+
+  final List<Map<String, dynamic>> images;
+  final int initialIndex;
+  final String title;
+
+  @override
+  State<ImageAlbumSwipePage> createState() => _ImageAlbumSwipePageState();
+}
+
+class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
+  late final PageController _controller;
+  late int _currentIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentIndex = widget.initialIndex;
+    _controller = PageController(initialPage: widget.initialIndex);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        title: Text(widget.title),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: PageView.builder(
+              controller: _controller,
+              itemCount: widget.images.length,
+              onPageChanged: (index) => setState(() => _currentIndex = index),
+              itemBuilder: (context, index) {
+                final url = (widget.images[index]['url'] ?? '').toString();
+                return Center(
+                  child: InteractiveViewer(
+                    minScale: 1,
+                    maxScale: 4,
+                    child: url.isEmpty
+                        ? const Icon(Icons.broken_image_outlined, color: Colors.white, size: 64)
+                        : Image.network(
+                            url,
+                            fit: BoxFit.contain,
+                            width: double.infinity,
+                            loadingBuilder: (context, child, progress) =>
+                                progress == null ? child : const Center(child: CircularProgressIndicator()),
+                            errorBuilder: (_, __, ___) => const Icon(
+                              Icons.broken_image_outlined,
+                              color: Colors.white,
+                              size: 64,
+                            ),
+                          ),
+                  ),
+                );
+              },
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 13),
+              child: Text(
+                '${_currentIndex + 1} / ${widget.images.length}',
+                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
