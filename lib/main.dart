@@ -2529,10 +2529,39 @@ class _PoetryShellState extends State<PoetryShell> {
               decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .45), borderRadius: BorderRadius.circular(20)),
               child: Text(_tr('تر اوسه انځوریز البوم نشته.', 'هنوز آلبوم تصویری وجود ندارد.', 'No image albums yet.'), textAlign: TextAlign.center))
             else SizedBox(height: 145, child: ListView.separated(
-              scrollDirection: Axis.horizontal, itemCount: albums.length,
+              scrollDirection: Axis.horizontal, itemCount: albums.length + 1,
               separatorBuilder: (_, __) => const SizedBox(width: 13),
               itemBuilder: (context, index) {
-                final album = albums[index];
+                if (index == 0) {
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => const SavedAlbumImagesPage())),
+                    child: SizedBox(width: 126, child: Column(children: [
+                      Container(
+                        height: 112, width: 112,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft, end: Alignment.bottomRight,
+                            colors: [Color(0xFF6E4AA1), Color(0xFFCE78A8)]),
+                          borderRadius: BorderRadius.circular(19),
+                          boxShadow: [BoxShadow(color: const Color(0xFF8B5AA8).withValues(alpha: .28),
+                            blurRadius: 12, offset: const Offset(0, 5))]),
+                        child: const Stack(children: [
+                          Positioned(right: 15, top: 16, child: Icon(Icons.photo_outlined, color: Colors.white38, size: 43)),
+                          Center(child: Icon(Icons.favorite_rounded, color: Colors.white, size: 43)),
+                          Positioned(left: 13, bottom: 12, child: Icon(Icons.auto_awesome, color: Colors.white70, size: 17)),
+                        ]),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(_tr('خوښ شوي انځورونه', 'تصاویر پسندشده', 'Liked images'),
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900)),
+                    ])),
+                  );
+                }
+                final album = albums[index - 1];
                 final rawImages = album['images'];
                 final previewUrls = <String>[];
                 if (rawImages is Map) {
@@ -6136,6 +6165,104 @@ class ImageAlbumViewerPage extends StatelessWidget {
   }
 }
 
+
+class SavedAlbumImagesPage extends StatefulWidget {
+  const SavedAlbumImagesPage({super.key});
+
+  @override
+  State<SavedAlbumImagesPage> createState() => _SavedAlbumImagesPageState();
+}
+
+class _SavedAlbumImagesPageState extends State<SavedAlbumImagesPage> {
+  bool _loading = true;
+  List<Map<String, dynamic>> _saved = [];
+
+  String _keyFor(String url) => url.codeUnits.fold<int>(
+    5381, (hash, unit) => ((hash * 33) ^ unit) & 0x7fffffff).toRadixString(16);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSaved();
+  }
+
+  Future<void> _loadSaved() async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) {
+      if (mounted) setState(() => _loading = false);
+      return;
+    }
+    try {
+      final snapshot = await FirebaseDatabase.instance.ref('image_albums').get();
+      final raw = snapshot.value;
+      final saved = <Map<String, dynamic>>[];
+      if (raw is Map) {
+        for (final albumEntry in raw.entries) {
+          if (albumEntry.value is! Map) continue;
+          final album = Map<String, dynamic>.from(albumEntry.value as Map);
+          final images = album['images'];
+          if (images is! Map) continue;
+          for (final imageEntry in images.entries) {
+            if (imageEntry.value is! Map) continue;
+            final image = Map<String, dynamic>.from(imageEntry.value as Map);
+            final url = (image['url'] ?? '').toString();
+            if (url.isEmpty) continue;
+            final liked = await FirebaseDatabase.instance
+              .ref('image_album_likes/\${_keyFor(url)}/$uid').get();
+            if (liked.value == true) {
+              saved.add({...image, 'albumTitle': (album['title'] ?? 'انځوریز البوم').toString()});
+            }
+          }
+        }
+      }
+      if (mounted) setState(() { _saved = saved; _loading = false; });
+    } catch (_) {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('خوښ شوي انځورونه')),
+      body: _loading
+        ? const Center(child: CircularProgressIndicator())
+        : _saved.isEmpty
+          ? const Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Icon(Icons.favorite_border_rounded, size: 54, color: Colors.grey),
+              SizedBox(height: 10),
+              Text('تر اوسه دې کوم انځور نه دی خوښ کړی.'),
+            ]))
+          : GridView.builder(
+              padding: const EdgeInsets.all(12),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3, crossAxisSpacing: 9, mainAxisSpacing: 9,
+                childAspectRatio: .82),
+              itemCount: _saved.length,
+              itemBuilder: (context, index) {
+                final image = _saved[index];
+                final url = (image['url'] ?? '').toString();
+                return InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => ImageAlbumSwipePage(
+                      images: _saved, initialIndex: index, title: 'خوښ شوي انځورونه'))),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: Stack(fit: StackFit.expand, children: [
+                      Image.network(url, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Center(child: Icon(Icons.broken_image_outlined))),
+                      const Positioned(right: 7, top: 7,
+                        child: Icon(Icons.favorite_rounded, color: Colors.redAccent, size: 21)),
+                    ]),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
+
 class ImageAlbumSwipePage extends StatefulWidget {
   const ImageAlbumSwipePage({
     super.key,
@@ -6160,7 +6287,7 @@ class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
   bool _busy = false;
 
   String _urlAt(int index) => (widget.images[index]['url'] ?? '').toString();
-  String _keyFor(String url) => url.hashCode.toUnsigned(32).toRadixString(16);
+  String _keyFor(String url) => url.codeUnits.fold<int>(5381, (hash, unit) => ((hash * 33) ^ unit) & 0x7fffffff).toRadixString(16);
   String? get _uid => FirebaseAuth.instance.currentUser?.uid;
 
   @override
