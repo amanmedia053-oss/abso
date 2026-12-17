@@ -81,7 +81,35 @@ jobs:
               if start < 0 or brace < 0:
                   raise SystemExit("App Gradle file has no plugins block.")
               app_text = app_text[:brace + 1] + "\n" + app_plugin + app_text[brace + 1:]
+          # flutter_local_notifications requires Java core-library desugaring.
+          android_block = app_text.find("android")
+          android_brace = app_text.find("{", android_block)
+          if android_block < 0 or android_brace < 0:
+              raise SystemExit("Could not find android block in " + str(app))
+          if app.suffix == ".kts":
+              compile_options = """
+              compileOptions {
+                  isCoreLibraryDesugaringEnabled = true
+              }
+              """
+              dependency = '    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\\n'
+          else:
+              compile_options = """
+              compileOptions {
+                  coreLibraryDesugaringEnabled true
+              }
+              """
+              dependency = "    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\\n"
+          if "isCoreLibraryDesugaringEnabled" not in app_text and "coreLibraryDesugaringEnabled" not in app_text:
+              app_text = app_text[:android_brace + 1] + compile_options + app_text[android_brace + 1:]
+          dep_start = app_text.find("dependencies")
+          dep_brace = app_text.find("{", dep_start)
+          if dep_start < 0 or dep_brace < 0:
+              raise SystemExit("Could not find dependencies block in " + str(app))
+          if "desugar_jdk_libs" not in app_text:
+              app_text = app_text[:dep_brace + 1] + "\\n" + dependency + app_text[dep_brace + 1:]
           app.write_text(app_text)
+          print("Enabled core library desugaring for flutter_local_notifications.")
           print("Configured package:", target_id)
           print("Settings:", settings, "| App:", app)
           PY
