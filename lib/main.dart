@@ -309,7 +309,12 @@ class _AbsoAppState extends State<AbsoApp> {
   }
 
   Future<void> _setPoemNotifications(bool value) async {
-    await AppNotificationService.setPreference('poems', value);
+    try {
+      await AppNotificationService.setPreference('poems', value);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      return;
+    }
     if (!mounted) return;
     setState(() => poemNotificationsEnabled = value);
     final prefs = await SharedPreferences.getInstance();
@@ -317,7 +322,12 @@ class _AbsoAppState extends State<AbsoApp> {
   }
 
   Future<void> _setImageNotifications(bool value) async {
-    await AppNotificationService.setPreference('images', value);
+    try {
+      await AppNotificationService.setPreference('images', value);
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      return;
+    }
     if (!mounted) return;
     setState(() => imageNotificationsEnabled = value);
     final prefs = await SharedPreferences.getInstance();
