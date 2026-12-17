@@ -2525,9 +2525,6 @@ class _PoetryShellState extends State<PoetryShell> {
             ]),
             const SizedBox(height: 10),
             if (!snapshot.hasData) const SizedBox(height: 90, child: Center(child: CircularProgressIndicator()))
-            else if (albums.isEmpty) Container(width: double.infinity, padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .45), borderRadius: BorderRadius.circular(20)),
-              child: Text(_tr('تر اوسه انځوریز البوم نشته.', 'هنوز آلبوم تصویری وجود ندارد.', 'No image albums yet.'), textAlign: TextAlign.center))
             else SizedBox(height: 145, child: ListView.separated(
               scrollDirection: Axis.horizontal, itemCount: albums.length + 1,
               separatorBuilder: (_, __) => const SizedBox(width: 13),
