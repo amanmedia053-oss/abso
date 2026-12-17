@@ -6155,12 +6155,127 @@ class ImageAlbumSwipePage extends StatefulWidget {
 class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
   late final PageController _controller;
   late int _currentIndex;
+  final Set<String> _liked = <String>{};
+  final Map<String, int> _views = <String, int>{};
+  bool _busy = false;
+
+  String _urlAt(int index) => (widget.images[index]['url'] ?? '').toString();
+  String _keyFor(String url) => url.hashCode.toUnsigned(32).toRadixString(16);
+  String? get _uid => FirebaseAuth.instance.currentUser?.uid;
 
   @override
   void initState() {
     super.initState();
     _currentIndex = widget.initialIndex;
     _controller = PageController(initialPage: widget.initialIndex);
+    _recordView(widget.initialIndex);
+    _loadLikes();
+  }
+
+  Future<void> _loadLikes() async {
+    final uid = _uid;
+    if (uid == null) return;
+    final values = <String>{};
+    for (final image in widget.images) {
+      final url = (image['url'] ?? '').toString();
+      if (url.isEmpty) continue;
+      final key = _keyFor(url);
+      try {
+        final snap = await FirebaseDatabase.instance.ref('image_album_likes/$key/$uid').get();
+        if (snap.value == true) values.add(key);
+      } catch (_) {}
+    }
+    if (mounted) setState(() => _liked.addAll(values));
+  }
+
+  Future<void> _recordView(int index) async {
+    if (index < 0 || index >= widget.images.length) return;
+    final url = _urlAt(index);
+    if (url.isEmpty) return;
+    final key = _keyFor(url);
+    try {
+      await FirebaseDatabase.instance.ref('image_album_images/$key/views')
+        .runTransaction((value) => Transaction.success((value is num ? value.toInt() : 0) + 1));
+      if (mounted) setState(() => _views[key] = (_views[key] ?? 0) + 1);
+    } catch (_) {}
+  }
+
+  Future<int> _count(String key, String field) async {
+    final snap = await FirebaseDatabase.instance.ref('image_album_images/$key/$field').get();
+    return snap.value is num ? (snap.value as num).toInt() : 0;
+  }
+
+  Future<void> _likeCurrent() async {
+    final uid = _uid;
+    final url = _urlAt(_currentIndex);
+    if (uid == null || url.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('د لایک لپاره حساب ته ننوځئ.')));
+      return;
+    }
+    final key = _keyFor(url);
+    if (_liked.contains(key)) return;
+    try {
+      await FirebaseDatabase.instance.ref('image_album_likes/$key/$uid').set(true);
+      await FirebaseDatabase.instance.ref('image_album_images/$key/likes')
+        .runTransaction((value) => Transaction.success((value is num ? value.toInt() : 0) + 1));
+      if (mounted) setState(() => _liked.add(key));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('لایک ثبت نه شو: $e')));
+    }
+  }
+
+  Future<void> _shareCurrent({bool save = false}) async {
+    final url = _urlAt(_currentIndex);
+    if (url.isEmpty || _busy) return;
+    setState(() => _busy = true);
+    try {
+      final response = await http.get(Uri.parse(url));
+      if (response.statusCode < 200 || response.statusCode >= 300) throw Exception('انځور ترلاسه نه شو');
+      final file = XFile.fromData(response.bodyBytes,
+        name: 'adabi-khazana-image.jpg', mimeType: 'image/jpeg');
+      await Share.shareXFiles([file],
+        subject: widget.title,
+        text: save ? 'انځور خوندي کړئ — ادبي خزانه' : 'له ادبي خزانې څخه انځور');
+      if (!save) {
+        final key = _keyFor(url);
+        await FirebaseDatabase.instance.ref('image_album_images/$key/shares')
+          .runTransaction((value) => Transaction.success((value is num ? value.toInt() : 0) + 1));
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('عملیات ترسره نه شول: $e')));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _reportCurrent() async {
+    final uid = _uid;
+    final url = _urlAt(_currentIndex);
+    if (uid == null || url.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('د راپور لپاره حساب ته ننوځئ.')));
+      return;
+    }
+    final reason = await showModalBottomSheet<String>(
+      context: context, showDragHandle: true,
+      builder: (ctx) => Directionality(textDirection: TextDirection.rtl,
+        child: SafeArea(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Padding(padding: EdgeInsets.all(16), child: Text('د انځور په اړه راپور',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900))),
+          ...['نامناسب انځور', 'د بل چا حق/اجازه', 'تکراري انځور', 'بله ستونزه'].map((reason) =>
+            ListTile(leading: const Icon(Icons.flag_outlined), title: Text(reason),
+              onTap: () => Navigator.pop(ctx, reason))),
+          const SizedBox(height: 10),
+        ]))));
+    if (reason == null) return;
+    try {
+      await FirebaseDatabase.instance.ref('image_album_reports/${_keyFor(url)}').push().set({
+        'uid': uid, 'albumTitle': widget.title, 'imageUrl': url,
+        'reason': reason, 'status': 'new', 'createdAt': ServerValue.timestamp,
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ستاسو راپور ثبت شو. مننه.')));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('راپور ثبت نه شو: $e')));
+    }
   }
 
   @override
@@ -6171,62 +6286,101 @@ class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
 
   @override
   Widget build(BuildContext context) {
+    final url = _urlAt(_currentIndex);
+    final key = _keyFor(url);
+    final liked = _liked.contains(key);
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         title: Text(widget.title),
-      ),
-      body: Column(
-        children: [
-          Expanded(
-            child: PageView.builder(
-              controller: _controller,
-              itemCount: widget.images.length,
-              onPageChanged: (index) => setState(() => _currentIndex = index),
-              itemBuilder: (context, index) {
-                final url = (widget.images[index]['url'] ?? '').toString();
-                return Center(
-                  child: InteractiveViewer(
-                    minScale: 1,
-                    maxScale: 4,
-                    child: url.isEmpty
-                        ? const Icon(Icons.broken_image_outlined, color: Colors.white, size: 64)
-                        : Hero(
-                            tag: 'album-photo-$index-$url',
-                            child: Image.network(
-                              url,
-                              fit: BoxFit.contain,
-                              width: double.infinity,
-                              loadingBuilder: (context, child, progress) =>
-                                  progress == null ? child : const Center(child: CircularProgressIndicator()),
-                              errorBuilder: (_, __, ___) => const Icon(
-                                Icons.broken_image_outlined,
-                                color: Colors.white,
-                                size: 64,
-                              ),
-                            ),
-                          ),
-                  ),
-                );
-              },
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 13),
-              child: Text(
-                '${_currentIndex + 1} / ${widget.images.length}',
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-              ),
-            ),
-          ),
+        actions: [
+          IconButton(tooltip: 'راپور ورکول', onPressed: _reportCurrent,
+            icon: const Icon(Icons.flag_outlined)),
         ],
       ),
+      body: Column(children: [
+        Expanded(child: PageView.builder(
+          controller: _controller,
+          itemCount: widget.images.length,
+          onPageChanged: (index) {
+            setState(() => _currentIndex = index);
+            _recordView(index);
+          },
+          itemBuilder: (context, index) {
+            final imageUrl = _urlAt(index);
+            return Center(child: InteractiveViewer(
+              minScale: 1, maxScale: 4,
+              child: imageUrl.isEmpty
+                ? const Icon(Icons.broken_image_outlined, color: Colors.white, size: 64)
+                : Hero(tag: 'album-photo-$index-$imageUrl',
+                    child: Image.network(imageUrl, fit: BoxFit.contain, width: double.infinity,
+                      loadingBuilder: (context, child, progress) =>
+                        progress == null ? child : const Center(child: CircularProgressIndicator()),
+                      errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, color: Colors.white, size: 64)),
+            ));
+          },
+        )),
+        SafeArea(top: false, child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            FutureBuilder<List<int>>(
+              future: Future.wait([_count(key, 'likes'), _count(key, 'views')]),
+              builder: (context, snapshot) {
+                final counts = snapshot.data ?? const [0, 0];
+                return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  const Icon(Icons.remove_red_eye_outlined, color: Colors.white70, size: 17),
+                  const SizedBox(width: 5),
+                  Text('${counts[1] + (_views[key] ?? 0)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  const SizedBox(width: 22),
+                  Icon(Icons.favorite, color: liked ? Colors.redAccent : Colors.white70, size: 17),
+                  const SizedBox(width: 5),
+                  Text('${counts[0] + (liked ? 1 : 0)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  const SizedBox(width: 22),
+                  Text('${_currentIndex + 1} / ${widget.images.length}',
+                    style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w800, fontSize: 12)),
+                ]);
+              },
+            ),
+            const SizedBox(height: 12),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              _AlbumImageAction(icon: liked ? Icons.favorite : Icons.favorite_border,
+                label: 'لایک', color: liked ? Colors.redAccent : Colors.white, onTap: _likeCurrent),
+              _AlbumImageAction(icon: Icons.download_rounded, label: 'ډانلوډ',
+                onTap: () => _shareCurrent(save: true)),
+              _AlbumImageAction(icon: Icons.share_rounded, label: 'شریکول',
+                onTap: () => _shareCurrent()),
+            ]),
+            if (_busy) const Padding(padding: EdgeInsets.only(top: 8),
+              child: LinearProgressIndicator(minHeight: 2)),
+          ]),
+        )),
+      ]),
     );
   }
+}
+
+class _AlbumImageAction extends StatelessWidget {
+  const _AlbumImageAction({required this.icon, required this.label,
+    required this.onTap, this.color = Colors.white});
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap, borderRadius: BorderRadius.circular(14),
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, color: color, size: 23),
+        const SizedBox(height: 4),
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: 11,
+          fontWeight: FontWeight.w700)),
+      ]),
+    ),
+  );
 }
 
 class PoemEditor extends StatefulWidget {
