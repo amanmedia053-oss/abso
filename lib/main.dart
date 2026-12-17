@@ -6447,6 +6447,7 @@ class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
                       loadingBuilder: (context, child, progress) =>
                         progress == null ? child : const Center(child: CircularProgressIndicator()),
                       errorBuilder: (_, __, ___) => const Icon(Icons.broken_image_outlined, color: Colors.white, size: 64)),
+                  ),
             ));
           },
         )),
