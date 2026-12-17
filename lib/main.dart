@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/gestures.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import 'package:lottie/lottie.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
@@ -6080,20 +6081,20 @@ class ImageAlbumViewerPage extends StatelessWidget {
     images.sort((a, b) =>
         ((a['createdAt'] ?? 0) as num).compareTo((b['createdAt'] ?? 0) as num));
 
+    // Alternating tile heights create a Pinterest-style masonry gallery.
+    const tileHeights = <double>[218, 172, 194, 238, 180, 210, 188, 226];
+
     return Scaffold(
       appBar: AppBar(
         title: Text((album['title'] ?? 'انځوریز البوم').toString()),
       ),
       body: images.isEmpty
           ? const Center(child: Text('په دې البوم کې تر اوسه انځور نشته.'))
-          : GridView.builder(
+          : MasonryGridView.count(
               padding: const EdgeInsets.all(12),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 9,
-                mainAxisSpacing: 9,
-                childAspectRatio: .82,
-              ),
+              crossAxisCount: 2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
               itemCount: images.length,
               itemBuilder: (context, index) {
                 final url = (images[index]['url'] ?? '').toString();
@@ -6105,56 +6106,59 @@ class ImageAlbumViewerPage extends StatelessWidget {
                     opacity: value.clamp(0.0, 1.0),
                     child: Transform.scale(scale: .88 + (.12 * value), child: child),
                   ),
-                  child: InkWell(
-                  borderRadius: BorderRadius.circular(15),
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ImageAlbumSwipePage(
-                        images: images,
-                        initialIndex: index,
-                        title: (album['title'] ?? 'انځوریز البوم').toString(),
+                  child: SizedBox(
+                    height: tileHeights[index % tileHeights.length],
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => ImageAlbumSwipePage(
+                            images: images,
+                            initialIndex: index,
+                            title: (album['title'] ?? 'انځوریز البوم').toString(),
+                          ),
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            Container(color: Theme.of(context).colorScheme.surfaceContainerHighest),
+                            if (url.isNotEmpty)
+                              Hero(
+                                tag: 'album-photo-$index-$url',
+                                child: Image.network(
+                                  url,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const Center(
+                                    child: Icon(Icons.broken_image_outlined, size: 30),
+                                  ),
+                                ),
+                              )
+                            else
+                              const Center(child: Icon(Icons.photo_outlined, size: 30)),
+                            Positioned(
+                              right: 7,
+                              bottom: 7,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: .55),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  (index + 1).toString(),
+                                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(15),
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        Container(color: Theme.of(context).colorScheme.surfaceContainerHighest),
-                        if (url.isNotEmpty)
-                          Hero(
-                            tag: 'album-photo-$index-$url',
-                            child: Image.network(
-                              url,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => const Center(
-                                child: Icon(Icons.broken_image_outlined, size: 30),
-                              ),
-                            ),
-                          )
-                        else
-                          const Center(child: Icon(Icons.photo_outlined, size: 30)),
-                        Positioned(
-                          right: 6,
-                          bottom: 6,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: .55),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              (index + 1).toString(),
-                              style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
                 );
               },
             ),
