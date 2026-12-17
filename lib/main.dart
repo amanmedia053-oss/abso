@@ -3111,72 +3111,62 @@ class _PoetryShellState extends State<PoetryShell> {
         final poem = saved[index];
         final colors = Theme.of(context).colorScheme;
         final isSaved = favorites.contains(poem.id);
-        return Card(
-          clipBehavior: Clip.antiAlias,
-          margin: EdgeInsets.zero,
-          elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(23)),
+        return Material(
+          color: Colors.transparent,
           child: InkWell(
+            borderRadius: BorderRadius.circular(24),
             onTap: () => _openPoem(poem),
-            child: Container(
+            child: Ink(
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [colors.surface, colors.surfaceContainerLow.withValues(alpha: .82)],
-                ),
-                border: Border(right: BorderSide(color: colors.secondary, width: 3)),
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: colors.outlineVariant.withValues(alpha: .62), width: 1),
+                boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .10), blurRadius: 5, offset: const Offset(0, 3))],
               ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(7, 8, 8, 8),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border(right: BorderSide(color: const Color(0xFFE8C86F), width: 3)),
+                ),
+                padding: const EdgeInsets.fromLTRB(7, 8, 7, 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Row(children: [
-                      Expanded(child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: .09),
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Text(poem.category, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 8, color: colors.primary, fontWeight: FontWeight.w800)),
-                      )),
-                      const SizedBox(width: 2),
                       InkWell(
                         onTap: () => _toggleFavorite(poem),
                         borderRadius: BorderRadius.circular(20),
-                        child: Padding(padding: const EdgeInsets.all(3),
+                        child: Padding(
+                          padding: const EdgeInsets.all(3),
                           child: Icon(isSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                            color: isSaved ? colors.error : colors.primary, size: 16)),
+                            color: isSaved ? const Color(0xFFB3262D) : colors.onSurfaceVariant, size: 17),
+                        ),
                       ),
+                      const SizedBox(width: 3),
+                      Expanded(child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+                        decoration: BoxDecoration(color: colors.primary.withValues(alpha: .09), borderRadius: BorderRadius.circular(18)),
+                        child: Text(poem.category.isEmpty ? 'نور بېلابېل شعرونه' : poem.category,
+                          maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 8, color: colors.primary, fontWeight: FontWeight.w800)),
+                      )),
                     ]),
-                    const SizedBox(height: 7),
-                    if (poem.imageUrl != null && poem.imageUrl!.isNotEmpty)
-                      ClipRRect(borderRadius: BorderRadius.circular(12),
-                        child: Image.network(poem.imageUrl!, height: 62, fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => const SizedBox.shrink())),
-                    if (poem.imageUrl != null && poem.imageUrl!.isNotEmpty) const SizedBox(height: 6),
-                    Text(poem.title, maxLines: 2, overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 12, height: 1.35, fontWeight: FontWeight.w900, color: colors.primary)),
+                    const SizedBox(height: 8),
+                    Text(poem.title, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right,
+                      style: TextStyle(fontSize: 12, height: 1.3, fontWeight: FontWeight.w900, color: colors.primary)),
                     if (poem.poet.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(poem.poet, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.right,
-                        style: TextStyle(fontSize: 9, color: colors.onSurfaceVariant, fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 3),
+                      Text(poem.poet, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: 8, color: colors.onSurfaceVariant, fontWeight: FontWeight.w700)),
                     ],
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 7),
                     Expanded(child: Container(
-                      width: double.infinity, padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: colors.surfaceContainerHighest.withValues(alpha: .48),
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      child: Text(poem.lines.join('\\n'), maxLines: 4, overflow: TextOverflow.ellipsis,
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
+                      decoration: BoxDecoration(color: colors.surfaceContainerHighest.withValues(alpha: .58), borderRadius: BorderRadius.circular(15)),
+                      child: Text(poem.lines.join('\\n'), maxLines: 7, overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.right,
-                        style: TextStyle(fontSize: 10, height: 1.45, color: colors.onSurface)),
+                        style: TextStyle(fontSize: 10, height: 1.48, color: colors.onSurface)),
                     )),
                   ],
                 ),
@@ -3187,9 +3177,6 @@ class _PoetryShellState extends State<PoetryShell> {
       },
     );
   }
-
-  
-
 
   Widget _settingsPage() {
     final colors = Theme.of(context).colorScheme;
