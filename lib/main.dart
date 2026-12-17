@@ -6306,6 +6306,8 @@ class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
   final Set<String> _liked = <String>{};
   final Map<String, int> _views = <String, int>{};
   bool _busy = false;
+  double _downloadProgress = 0;
+  final Set<String> _viewedThisSession = <String>{};
 
   String _urlAt(int index) => (widget.images[index]['url'] ?? '').toString();
   String _keyFor(String url) => url.codeUnits.fold<int>(5381, (hash, unit) => ((hash * 33) ^ unit) & 0x7fffffff).toRadixString(16);
@@ -6341,7 +6343,19 @@ class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
     final url = _urlAt(index);
     if (url.isEmpty) return;
     final key = _keyFor(url);
+    final uid = _uid;
     try {
+      if (uid == null) {
+        // Guests are counted once per image during this app-viewing session.
+        if (!_viewedThisSession.add(key)) return;
+      } else {
+        final marker = FirebaseDatabase.instance.ref('image_album_views/$key/$uid');
+        final result = await marker.runTransaction((value) {
+          if (value == true) return Transaction.abort();
+          return Transaction.success(true);
+        });
+        if (!result.committed) return;
+      }
       await FirebaseDatabase.instance.ref('image_album_images/$key/views')
         .runTransaction((value) => Transaction.success((value is num ? value.toInt() : 0) + 1));
       if (mounted) setState(() => _views[key] = (_views[key] ?? 0) + 1);
@@ -6361,26 +6375,54 @@ class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
       return;
     }
     final key = _keyFor(url);
-    if (_liked.contains(key)) return;
+    final likeRef = FirebaseDatabase.instance.ref('image_album_likes/$key/$uid');
     try {
-      await FirebaseDatabase.instance.ref('image_album_likes/$key/$uid').set(true);
+      final result = await likeRef.runTransaction((value) {
+        // One account can have only one active like; tapping again removes it.
+        return value == true ? Transaction.success(null) : Transaction.success(true);
+      });
+      if (!result.committed) return;
+      final nowLiked = result.snapshot.value == true;
+      final delta = nowLiked ? 1 : -1;
       await FirebaseDatabase.instance.ref('image_album_images/$key/likes')
-        .runTransaction((value) => Transaction.success((value is num ? value.toInt() : 0) + 1));
-      if (mounted) setState(() => _liked.add(key));
+        .runTransaction((value) {
+          final count = value is num ? value.toInt() : 0;
+          return Transaction.success((count + delta).clamp(0, 2147483647));
+        });
+      if (mounted) setState(() {
+        if (nowLiked) { _liked.add(key); } else { _liked.remove(key); }
+      });
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('لایک ثبت نه شو: $e')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('لایک بدل نه شو: $e')));
     }
   }
 
   Future<void> _shareCurrent({bool save = false}) async {
     final url = _urlAt(_currentIndex);
     if (url.isEmpty || _busy) return;
-    setState(() => _busy = true);
+    setState(() { _busy = true; _downloadProgress = 0; });
+    final client = http.Client();
     try {
-      final response = await http.get(Uri.parse(url));
-      if (response.statusCode < 200 || response.statusCode >= 300) throw Exception('انځور ترلاسه نه شو');
-      final file = XFile.fromData(response.bodyBytes,
-        name: 'adabi-khazana-image.jpg', mimeType: 'image/jpeg');
+      final request = http.Request('GET', Uri.parse(url));
+      final response = await client.send(request);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception('انځور ترلاسه نه شو');
+      }
+      final total = response.contentLength ?? 0;
+      final bytes = <int>[];
+      var received = 0;
+      await for (final chunk in response.stream) {
+        bytes.addAll(chunk);
+        received += chunk.length;
+        if (mounted && total > 0) {
+          setState(() => _downloadProgress = (received / total).clamp(0.0, 1.0));
+        }
+      }
+      if (mounted) setState(() => _downloadProgress = 1);
+      final mime = response.headers['content-type']?.split(';').first ?? 'image/jpeg';
+      final extension = mime.contains('png') ? 'png' : mime.contains('webp') ? 'webp' : 'jpg';
+      final file = XFile.fromData(bytes,
+        name: 'adabi-khazana-image.$extension', mimeType: mime);
       await Share.shareXFiles([file],
         subject: widget.title,
         text: save ? 'انځور خوندي کړئ — ادبي خزانه' : 'له ادبي خزانې څخه انځور');
@@ -6392,7 +6434,8 @@ class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('عملیات ترسره نه شول: $e')));
     } finally {
-      if (mounted) setState(() => _busy = false);
+      client.close();
+      if (mounted) setState(() { _busy = false; _downloadProgress = 0; });
     }
   }
 
@@ -6501,8 +6544,39 @@ class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
               _AlbumImageAction(icon: Icons.share_rounded, label: 'شریکول',
                 onTap: () => _shareCurrent()),
             ]),
-            if (_busy) const Padding(padding: EdgeInsets.only(top: 8),
-              child: LinearProgressIndicator(minHeight: 2)),
+            if (_busy) Padding(
+              padding: const EdgeInsets.only(top: 12, left: 18, right: 18),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .10),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: Colors.white.withValues(alpha: .16)),
+                ),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Row(children: [
+                    const Icon(Icons.downloading_rounded, color: Colors.white, size: 18),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text('انځور چمتو کېږي...',
+                      style: const TextStyle(color: Colors.white, fontSize: 11,
+                        fontWeight: FontWeight.w700))),
+                    Text(_downloadProgress > 0
+                        ? '${(_downloadProgress * 100).round()}%'
+                        : '...',
+                      style: const TextStyle(color: Colors.white70,
+                        fontSize: 11, fontWeight: FontWeight.w800)),
+                  ]),
+                  const SizedBox(height: 9),
+                  ClipRRect(borderRadius: BorderRadius.circular(20),
+                    child: LinearProgressIndicator(
+                      value: _downloadProgress > 0 ? _downloadProgress : null,
+                      minHeight: 6,
+                      backgroundColor: Colors.white.withValues(alpha: .16),
+                      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFF6B81)),
+                    )),
+                ]),
+              ),
+            ),
           ]),
         )),
       ]),
