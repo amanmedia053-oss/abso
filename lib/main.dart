@@ -2624,7 +2624,7 @@ class _PoetryShellState extends State<PoetryShell> {
                         const SizedBox(height: 5),
                         Text(
                           (album['title'] ?? 'انځوریز البوم').toString(),
-                          maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right,
+                          maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
                           style: TextStyle(fontWeight: FontWeight.w900, fontSize: 10, color: Theme.of(context).colorScheme.primary),
                         ),
                       ],
