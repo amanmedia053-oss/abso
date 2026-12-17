@@ -92,22 +92,35 @@ jobs:
                   isCoreLibraryDesugaringEnabled = true
               }
               """
-              dependency = '    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\\n'
+              dependency = '    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n'
+              dependency_block = """
+          dependencies {
+              coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+          }
+          """
           else:
               compile_options = """
               compileOptions {
                   coreLibraryDesugaringEnabled true
               }
               """
-              dependency = "    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\\n"
+              dependency = "    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n"
+              dependency_block = """
+          dependencies {
+              coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'
+          }
+          """
           if "isCoreLibraryDesugaringEnabled" not in app_text and "coreLibraryDesugaringEnabled" not in app_text:
               app_text = app_text[:android_brace + 1] + compile_options + app_text[android_brace + 1:]
           dep_start = app_text.find("dependencies")
-          dep_brace = app_text.find("{", dep_start)
-          if dep_start < 0 or dep_brace < 0:
-              raise SystemExit("Could not find dependencies block in " + str(app))
-          if "desugar_jdk_libs" not in app_text:
-              app_text = app_text[:dep_brace + 1] + "\\n" + dependency + app_text[dep_brace + 1:]
+          if dep_start >= 0:
+              dep_brace = app_text.find("{", dep_start)
+              if dep_brace < 0:
+                  raise SystemExit("Malformed dependencies block in " + str(app))
+              if "desugar_jdk_libs" not in app_text:
+                  app_text = app_text[:dep_brace + 1] + "\n" + dependency + app_text[dep_brace + 1:]
+          elif "desugar_jdk_libs" not in app_text:
+              app_text += "\n" + dependency_block + "\n"
           app.write_text(app_text)
           print("Enabled core library desugaring for flutter_local_notifications.")
           print("Configured package:", target_id)
