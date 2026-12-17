@@ -2561,38 +2561,70 @@ class _PoetryShellState extends State<PoetryShell> {
                       ),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(17),
-                            child: Stack(children: [
-                              Positioned.fill(child: GridView.count(
-                                physics: const NeverScrollableScrollPhysics(),
-                                padding: EdgeInsets.zero,
-                                crossAxisCount: 2,
-                                crossAxisSpacing: 3,
-                                mainAxisSpacing: 3,
-                                children: List.generate(4, (i) {
-                                  if (i < previewUrls.length) {
-                                    return Image.network(previewUrls[i], fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => Container(color: const Color(0xFFE8E0D3), child: const Icon(Icons.image_not_supported_outlined)));
-                                  }
-                                  return Container(
-                                    color: const Color(0xFFEDE6DA),
-                                    child: Icon(Icons.photo_outlined, color: const Color(0xFF9B815B), size: 23),
-                                  );
-                                }),
-                              )),
-                              Positioned(
-                                left: 7, top: 7,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: .58), borderRadius: BorderRadius.circular(20)),
-                                  child: Text(
-                                    (rawImages is Map ? rawImages.length : previewUrls.length).toString() + ' انځورونه',
-                                    style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
+                          child: SizedBox(
+                            height: 130,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                for (int layer = 2; layer >= 1; layer--)
+                                  Positioned(
+                                    top: 3.0 + (2 - layer) * 4,
+                                    left: 10.0 + (2 - layer) * 5,
+                                    right: 10.0 + (2 - layer) * 5,
+                                    bottom: 5.0 + (2 - layer) * 4,
+                                    child: Transform.rotate(
+                                      angle: layer == 2 ? -0.075 : 0.045,
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                                            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .7)),
+                                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 8, offset: const Offset(0, 3))],
+                                          ),
+                                          child: previewUrls.length > layer
+                                              ? Image.network(previewUrls[layer], fit: BoxFit.cover,
+                                                  errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEDE6DA)))
+                                              : const ColoredBox(color: Color(0xFFEDE6DA)),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                Positioned.fill(
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(7, 9, 7, 4),
+                                    child: Transform.rotate(
+                                      angle: -0.012,
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: Theme.of(context).colorScheme.surface,
+                                            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .7)),
+                                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .16), blurRadius: 10, offset: const Offset(0, 4))],
+                                          ),
+                                          child: previewUrls.isNotEmpty
+                                              ? Image.network(previewUrls.first, fit: BoxFit.cover, width: double.infinity,
+                                                  errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEDE6DA), child: Center(child: Icon(Icons.image_not_supported_outlined))))
+                                              : const ColoredBox(color: Color(0xFFEDE6DA), child: Center(child: Icon(Icons.photo_outlined, color: Color(0xFF9B815B), size: 30))),
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
-                              ),
-                            ]),
+                                Positioned(
+                                  left: 7, top: 7,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: .58), borderRadius: BorderRadius.circular(20)),
+                                    child: Text(
+                                      (rawImages is Map ? rawImages.length : previewUrls.length).toString() + ' انځورونه',
+                                      style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: 7),
