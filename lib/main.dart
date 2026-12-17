@@ -5377,10 +5377,10 @@ class _CollectionHeaderDelegate extends SliverPersistentHeaderDelegate {
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     final range = (maxExtent - minExtent).clamp(1.0, double.infinity);
     final t = (shrinkOffset / range).clamp(0.0, 1.0);
-    final avatarSize = 76 - (38 * t);
+    final avatarSize = 84 - (42 * t);
     final centerX = MediaQuery.sizeOf(context).width / 2;
     final avatarRight = centerX - avatarSize / 2 - (centerX - 64 - avatarSize / 2) * t;
-    final avatarTop = 42 - (30 * t);
+    final avatarTop = 25 - (14 * t);
     final expandedOpacity = (1 - t * 1.35).clamp(0.0, 1.0);
     final collapsedOpacity = ((t - .55) / .35).clamp(0.0, 1.0);
     final accent = categoryColor ?? const Color(0xFF286B5D);
@@ -5397,6 +5397,15 @@ class _CollectionHeaderDelegate extends SliverPersistentHeaderDelegate {
           child: Opacity(opacity: .045 * (1 - t), child: Container(
             width: 190, height: 190,
             decoration: BoxDecoration(shape: BoxShape.circle, color: accent)))),
+        Positioned(top: 0, left: 34, right: 34,
+          child: Opacity(opacity: .65 * (1 - t), child: Container(
+            height: 2,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              gradient: LinearGradient(colors: [
+                accent.withValues(alpha: 0), accent.withValues(alpha: .55),
+                accent.withValues(alpha: 0),
+              ])))),
         Positioned(top: 5, right: 7,
           child: IconButton(
             onPressed: () => Navigator.maybePop(context),
@@ -5405,20 +5414,31 @@ class _CollectionHeaderDelegate extends SliverPersistentHeaderDelegate {
           child: Opacity(opacity: (1 - t * 1.4).clamp(0.0, 1.0),
             child: Container(
               width: avatarSize, height: avatarSize, padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(shape: BoxShape.circle, color: background,
-                border: Border.all(color: accent.withValues(alpha: .22), width: 1.5),
-                boxShadow: [BoxShadow(color: accent.withValues(alpha: .13),
-                  blurRadius: 18, offset: const Offset(0, 6))]),
+              decoration: BoxDecoration(shape: BoxShape.circle,
+                gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  colors: [accent.withValues(alpha: .85), background, accent.withValues(alpha: .35)]),
+                boxShadow: [BoxShadow(color: accent.withValues(alpha: .20),
+                  blurRadius: 24, spreadRadius: 1, offset: const Offset(0, 8))]),
               child: ClipOval(child: imageUrl.isNotEmpty
                 ? Image.network(imageUrl, fit: BoxFit.cover,
                     errorBuilder: (_, __, ___) => _avatarFallback())
                 : _avatarFallback())))),
-        Positioned(top: 128 - (82 * t), left: 18, right: 18,
+        Positioned(top: 119 - (73 * t), left: 18, right: 18,
           child: Opacity(opacity: expandedOpacity,
             child: Center(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: foreground, fontSize: 22 - 4 * t,
+              style: TextStyle(color: foreground, fontSize: 23 - 5 * t,
                 fontWeight: FontWeight.w900, letterSpacing: -.3))))),
-        Positioned(top: 174, left: 12, right: 12,
+        Positioned(top: 151, left: 18, right: 18,
+          child: Opacity(opacity: expandedOpacity,
+            child: Center(child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: .075),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: accent.withValues(alpha: .12))),
+              child: Text(isCategory ? 'د شعرونو ځانګړې ټولګه' : 'د شاعر ادبي ټولګه',
+                style: TextStyle(color: accent, fontSize: 10, fontWeight: FontWeight.w800)))))),
+        Positioned(top: 183, left: 12, right: 12,
           child: Opacity(opacity: expandedOpacity,
             child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               _statPill(Icons.menu_book_rounded, '$poemCount شعرونه', accent),
@@ -5427,7 +5447,7 @@ class _CollectionHeaderDelegate extends SliverPersistentHeaderDelegate {
                 builder: (context, snapshot) {
                   final value = snapshot.data?.snapshot.value;
                   final count = value is num ? value.toInt() : 0;
-                  return _statPill(Icons.visibility_rounded, '$count لیدونکي', accent);
+                  return _statPill(Icons.visibility_rounded, '$count لیدنې', accent);
                 }),
             ]))),
         Positioned(top: 17, right: 62, left: 58,
@@ -5444,10 +5464,11 @@ class _CollectionHeaderDelegate extends SliverPersistentHeaderDelegate {
       color: categoryColor ?? const Color(0xFF286B5D), size: 38));
 
   Widget _statPill(IconData icon, String label, Color accent) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-    decoration: BoxDecoration(color: accent.withValues(alpha: .08),
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+    decoration: BoxDecoration(color: background.withValues(alpha: .92),
       borderRadius: BorderRadius.circular(30),
-      border: Border.all(color: accent.withValues(alpha: .12))),
+      border: Border.all(color: accent.withValues(alpha: .16)),
+      boxShadow: [BoxShadow(color: accent.withValues(alpha: .07), blurRadius: 12, offset: const Offset(0, 3))]),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(icon, color: accent, size: 16), const SizedBox(width: 6),
       Text(label, style: TextStyle(color: foreground, fontSize: 11, fontWeight: FontWeight.w800)),
