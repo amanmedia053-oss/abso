@@ -6332,11 +6332,11 @@ class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
                 return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   const Icon(Icons.remove_red_eye_outlined, color: Colors.white70, size: 17),
                   const SizedBox(width: 5),
-                  Text('${counts[1] + (_views[key] ?? 0)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  Text('${counts[1]}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
                   const SizedBox(width: 22),
                   Icon(Icons.favorite, color: liked ? Colors.redAccent : Colors.white70, size: 17),
                   const SizedBox(width: 5),
-                  Text('${counts[0] + (liked ? 1 : 0)}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  Text('${counts[0]}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
                   const SizedBox(width: 22),
                   Text('${_currentIndex + 1} / ${widget.images.length}',
                     style: const TextStyle(color: Colors.white70, fontWeight: FontWeight.w800, fontSize: 12)),
