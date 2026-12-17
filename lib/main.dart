@@ -1,5 +1,6 @@
 // Guest-first authentication flow and swipeable image albums.
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/gestures.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
@@ -6409,10 +6410,10 @@ class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
         throw Exception('انځور ترلاسه نه شو');
       }
       final total = response.contentLength ?? 0;
-      final bytes = <int>[];
+      final bytes = BytesBuilder(copy: false);
       var received = 0;
       await for (final chunk in response.stream) {
-        bytes.addAll(chunk);
+        bytes.add(chunk);
         received += chunk.length;
         if (mounted && total > 0) {
           setState(() => _downloadProgress = (received / total).clamp(0.0, 1.0));
@@ -6421,7 +6422,8 @@ class _ImageAlbumSwipePageState extends State<ImageAlbumSwipePage> {
       if (mounted) setState(() => _downloadProgress = 1);
       final mime = response.headers['content-type']?.split(';').first ?? 'image/jpeg';
       final extension = mime.contains('png') ? 'png' : mime.contains('webp') ? 'webp' : 'jpg';
-      final file = XFile.fromData(bytes,
+      final imageBytes = bytes.takeBytes();
+      final file = XFile.fromData(imageBytes,
         name: 'adabi-khazana-image.$extension', mimeType: mime);
       await Share.shareXFiles([file],
         subject: widget.title,
