@@ -8,6 +8,33 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+const String _pushSupabaseUrl = 'https://dpqkuqmggomliyfbqapc.supabase.co';
+const String _pushSupabaseKey = 'sb_publishable_sUSJ-Z8vQ5WkXlPo3fDnew_PWfS65nb';
+
+Future<void> _notifyPoemPublished(String poemId, String poemTitle) async {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null || user.isAnonymous) return;
+  try {
+    final idToken = await user.getIdToken();
+    await http.post(
+      Uri.parse('$_pushSupabaseUrl/functions/v1/send-push'),
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': _pushSupabaseKey,
+        'Authorization': 'Bearer $idToken',
+      },
+      body: jsonEncode({
+        'type': 'poems',
+        'eventId': 'adminapp_poem_$poemId',
+        'title': 'نوی شعر خپور شو',
+        'body': poemTitle.isNotEmpty ? poemTitle : 'نوی شعر په ادبي خزانه کې خپور شو.',
+      }),
+    ).timeout(const Duration(seconds: 20));
+  } catch (_) {
+    // Do not block a successful poem publication if push delivery is unavailable.
+  }
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
@@ -807,6 +834,7 @@ class _PoemEditorState extends State<PoemEditor> {
       if (poetId != null) data['poetId'] = poetId;
       if (imageUrl != null) data['imageUrl'] = imageUrl;
       await ref.set(data);
+      await _notifyPoemPublished(ref.key ?? DateTime.now().microsecondsSinceEpoch.toString(), title.text.trim());
       if (mounted) Navigator.pop(context);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(
