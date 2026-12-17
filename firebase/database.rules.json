@@ -158,12 +158,12 @@
       "$imageKey": {
         ".read": true,
         "views": {
-          ".write": "auth != null && newData.isNumber() && newData.val() == (data.exists() ? data.val() + 1 : 1)",
-          ".validate": "newData.isNumber() && newData.val() >= 1"
+          ".write": "auth != null && newData.isNumber() && newData.val() >= 0 && ((newData.val() == (data.exists() ? data.val() + 1 : 1)) || (data.exists() && newData.val() == data.val() - 1))",
+          ".validate": "newData.isNumber() && newData.val() >= 0"
         },
         "likes": {
-          ".write": "auth != null && newData.isNumber() && newData.val() == (data.exists() ? data.val() + 1 : 1)",
-          ".validate": "newData.isNumber() && newData.val() >= 1"
+          ".write": "auth != null && newData.isNumber() && newData.val() >= 0 && ((newData.val() == (data.exists() ? data.val() + 1 : 1)) || (data.exists() && newData.val() == data.val() - 1))",
+          ".validate": "newData.isNumber() && newData.val() >= 0"
         },
         "shares": {
           ".write": "auth != null && newData.isNumber() && newData.val() == (data.exists() ? data.val() + 1 : 1)",
@@ -177,6 +177,15 @@
         "$reportId": {
           ".write": "auth != null && !data.exists() && newData.child('uid').val() == auth.uid",
           ".validate": "newData.hasChildren(['uid','imageUrl','reason','status','createdAt'])"
+        }
+      }
+    },
+    "image_album_views": {
+      "$imageKey": {
+        "$uid": {
+          ".read": "auth != null && auth.uid == $uid",
+          ".write": "auth != null && auth.uid == $uid && !data.exists() && newData.val() == true",
+          ".validate": "newData.isBoolean()"
         }
       }
     }
