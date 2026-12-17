@@ -5262,8 +5262,8 @@ class CollectionPoemsPage extends StatefulWidget {
 
 class _CollectionPoemsPageState extends State<CollectionPoemsPage> {
   late final DatabaseReference _viewsRef;
-  static const double _expandedHeaderHeight = 318;
-  static const double _collapsedHeaderHeight = 76;
+  static const double _expandedHeaderHeight = 238;
+  static const double _collapsedHeaderHeight = 72;
   int _visibleCount = 10;
 
   @override
@@ -5377,121 +5377,90 @@ class _CollectionHeaderDelegate extends SliverPersistentHeaderDelegate {
   Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) {
     final range = (maxExtent - minExtent).clamp(1.0, double.infinity);
     final t = (shrinkOffset / range).clamp(0.0, 1.0);
-    final avatarSize = 88 - (44 * t);
-    final avatarRight = ((MediaQuery.sizeOf(context).width - avatarSize) / 2) * (1 - t) + 64 * t;
-    final avatarTop = 132 - (118 * t);
-    final titleTop = 222 - (198 * t);
-    
-    final bannerOpacity = (1 - t * 1.15).clamp(0.0, 1.0);
-    final expandedTextOpacity = (1 - t * 1.4).clamp(0.0, 1.0);
-    final collapsedTextOpacity = ((t - .55) / .35).clamp(0.0, 1.0);
+    final avatarSize = 76 - (38 * t);
+    final centerX = MediaQuery.sizeOf(context).width / 2;
+    final avatarRight = centerX - avatarSize / 2 - (centerX - 64 - avatarSize / 2) * t;
+    final avatarTop = 42 - (30 * t);
+    final expandedOpacity = (1 - t * 1.35).clamp(0.0, 1.0);
+    final collapsedOpacity = ((t - .55) / .35).clamp(0.0, 1.0);
+    final accent = categoryColor ?? const Color(0xFF286B5D);
 
     return Material(
       color: background,
-      elevation: overlapsContent || t > .92 ? 3 : 0,
+      elevation: overlapsContent || t > .92 ? 2 : 0,
       child: Stack(clipBehavior: Clip.hardEdge, children: [
-        Positioned(
-          top: 8, left: 16, right: 16, height: 170,
-          child: Opacity(opacity: bannerOpacity, child: ClipRRect(
-            borderRadius: BorderRadius.circular(25),
-            child: Stack(fit: StackFit.expand, children: [
-              if (imageUrl.isNotEmpty)
-                Image.network(imageUrl, fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => _headerFallback())
-              else _headerFallback(),
-              DecoratedBox(decoration: BoxDecoration(
-                gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                  colors: [Colors.black.withValues(alpha: .04), Colors.black.withValues(alpha: .48)]))),
-            ]),
-          )),
-        ),
-        Positioned(
-          top: 8, right: 8,
+        Positioned(top: -72, right: -54,
+          child: Opacity(opacity: .07 * (1 - t), child: Container(
+            width: 210, height: 210,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: accent)))),
+        Positioned(bottom: -100, left: -64,
+          child: Opacity(opacity: .045 * (1 - t), child: Container(
+            width: 190, height: 190,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: accent)))),
+        Positioned(top: 5, right: 7,
           child: IconButton(
             onPressed: () => Navigator.maybePop(context),
-            icon: Icon(Icons.arrow_forward_rounded,
-              color: t < .8 ? Colors.white : foreground),
-          ),
-        ),
-        Positioned(
-          top: avatarTop, right: avatarRight,
-          child: Container(
-            width: avatarSize, height: avatarSize,
-            padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(shape: BoxShape.circle, color: background,
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .18), blurRadius: 12, offset: const Offset(0, 3))]),
-            child: ClipOval(child: imageUrl.isNotEmpty
-              ? Image.network(imageUrl, fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => _avatarFallback())
-              : _avatarFallback()),
-          ),
-        ),
-        Positioned(
-          top: titleTop, left: 0, right: 0,
-          child: Opacity(opacity: expandedTextOpacity,
-            child: Align(
-              alignment: Alignment.lerp(Alignment.center, Alignment.centerRight, t)!,
-              child: Padding(padding: EdgeInsets.only(left: 20, right: 20 + 96 * t),
-                child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: foreground, fontSize: 20, fontWeight: FontWeight.w900))),
-            )),
-        ),
-        Positioned(
-          top: 270, right: 18, left: 18,
-          child: Opacity(opacity: expandedTextOpacity,
-            child: Row(children: [
-              _headerStat(Icons.menu_book_rounded, '$poemCount شعرونه', foreground),
-              const SizedBox(width: 18),
+            icon: Icon(Icons.arrow_forward_rounded, color: foreground, size: 25))),
+        Positioned(top: avatarTop, right: avatarRight,
+          child: Opacity(opacity: (1 - t * 1.4).clamp(0.0, 1.0),
+            child: Container(
+              width: avatarSize, height: avatarSize, padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(shape: BoxShape.circle, color: background,
+                border: Border.all(color: accent.withValues(alpha: .22), width: 1.5),
+                boxShadow: [BoxShadow(color: accent.withValues(alpha: .13),
+                  blurRadius: 18, offset: const Offset(0, 6))]),
+              child: ClipOval(child: imageUrl.isNotEmpty
+                ? Image.network(imageUrl, fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => _avatarFallback())
+                : _avatarFallback())))),
+        Positioned(top: 128 - (82 * t), left: 18, right: 18,
+          child: Opacity(opacity: expandedOpacity,
+            child: Center(child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: foreground, fontSize: 22 - 4 * t,
+                fontWeight: FontWeight.w900, letterSpacing: -.3))))),
+        Positioned(top: 174, left: 12, right: 12,
+          child: Opacity(opacity: expandedOpacity,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              _statPill(Icons.menu_book_rounded, '$poemCount شعرونه', accent),
+              const SizedBox(width: 10),
               StreamBuilder<DatabaseEvent>(stream: views.onValue,
                 builder: (context, snapshot) {
                   final value = snapshot.data?.snapshot.value;
                   final count = value is num ? value.toInt() : 0;
-                  return _headerStat(Icons.visibility_rounded, '$count لیدونکي', foreground);
+                  return _statPill(Icons.visibility_rounded, '$count لیدونکي', accent);
                 }),
-            ]),
-          ),
-        ),
-        Positioned(
-          top: 16, right: 116, left: 60,
-          child: Opacity(opacity: collapsedTextOpacity,
+            ]))),
+        Positioned(top: 17, right: 62, left: 58,
+          child: Opacity(opacity: collapsedOpacity,
             child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: foreground, fontSize: 17, fontWeight: FontWeight.w900))),
-        ),
+              style: TextStyle(color: foreground, fontSize: 17, fontWeight: FontWeight.w900)))),
       ]),
     );
   }
 
-  Widget _headerFallback() => Container(
-    decoration: const BoxDecoration(gradient: LinearGradient(
-      begin: Alignment.topRight, end: Alignment.bottomLeft,
-      colors: [Color(0xFF123B32), Color(0xFF286B5D), Color(0xFFB77928)])),
-    child: const Center(child: Icon(Icons.auto_stories_rounded, color: Colors.white70, size: 42)),
-  );
-
   Widget _avatarFallback() => Container(
-    color: (categoryColor ?? const Color(0xFF286B5D)).withValues(alpha: .20),
-    child: Icon(isCategory
-        ? (categoryIcon ?? Icons.category_rounded)
-        : Icons.person_rounded,
-      color: categoryColor ?? const Color(0xFF286B5D), size: 42),
-  );
+    color: (categoryColor ?? const Color(0xFF286B5D)).withValues(alpha: .12),
+    child: Icon(isCategory ? (categoryIcon ?? Icons.category_rounded) : Icons.person_rounded,
+      color: categoryColor ?? const Color(0xFF286B5D), size: 38));
 
-  Widget _headerStat(IconData icon, String label, Color color) => Row(
-    mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, color: color.withValues(alpha: .75), size: 16),
-      const SizedBox(width: 5),
-      Text(label, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
-    ],
-  );
+  Widget _statPill(IconData icon, String label, Color accent) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+    decoration: BoxDecoration(color: accent.withValues(alpha: .08),
+      borderRadius: BorderRadius.circular(30),
+      border: Border.all(color: accent.withValues(alpha: .12))),
+    child: Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(icon, color: accent, size: 16), const SizedBox(width: 6),
+      Text(label, style: TextStyle(color: foreground, fontSize: 11, fontWeight: FontWeight.w800)),
+    ]));
 
   @override
   bool shouldRebuild(covariant _CollectionHeaderDelegate oldDelegate) =>
       title != oldDelegate.title || imageUrl != oldDelegate.imageUrl ||
       poemCount != oldDelegate.poemCount || views != oldDelegate.views ||
-      expandedHeight != oldDelegate.expandedHeight ||
-      collapsedHeight != oldDelegate.collapsedHeight ||
+      expandedHeight != oldDelegate.expandedHeight || collapsedHeight != oldDelegate.collapsedHeight ||
       background != oldDelegate.background || foreground != oldDelegate.foreground ||
-      isCategory != oldDelegate.isCategory;
+      isCategory != oldDelegate.isCategory || categoryColor != oldDelegate.categoryColor ||
+      categoryIcon != oldDelegate.categoryIcon;
 }
 
 class PoemDetailScreen extends StatefulWidget {
