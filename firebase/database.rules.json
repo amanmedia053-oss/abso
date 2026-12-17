@@ -144,6 +144,41 @@
           ".validate": "newData.isBoolean()"
         }
       }
+    },
+    "image_album_likes": {
+      "$imageKey": {
+        ".read": "auth != null",
+        "$uid": {
+          ".write": "auth != null && auth.uid == $uid && (!newData.exists() || newData.val() == true)",
+          ".validate": "newData.isBoolean()"
+        }
+      }
+    },
+    "image_album_images": {
+      "$imageKey": {
+        ".read": true,
+        "views": {
+          ".write": "auth != null && newData.isNumber() && newData.val() == (data.exists() ? data.val() + 1 : 1)",
+          ".validate": "newData.isNumber() && newData.val() >= 1"
+        },
+        "likes": {
+          ".write": "auth != null && newData.isNumber() && newData.val() == (data.exists() ? data.val() + 1 : 1)",
+          ".validate": "newData.isNumber() && newData.val() >= 1"
+        },
+        "shares": {
+          ".write": "auth != null && newData.isNumber() && newData.val() == (data.exists() ? data.val() + 1 : 1)",
+          ".validate": "newData.isNumber() && newData.val() >= 1"
+        }
+      }
+    },
+    "image_album_reports": {
+      "$imageKey": {
+        ".read": "auth != null && root.child('admins').child(auth.uid).child('role').val() == 'admin'",
+        "$reportId": {
+          ".write": "auth != null && !data.exists() && newData.child('uid').val() == auth.uid",
+          ".validate": "newData.hasChildren(['uid','imageUrl','reason','status','createdAt'])"
+        }
+      }
     }
   }
 }
