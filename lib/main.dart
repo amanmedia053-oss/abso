@@ -16,6 +16,7 @@ import 'dart:convert';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'notification_service.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -238,6 +239,7 @@ Future<String> uploadImageToCloudinary(XFile file) async {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+  await AppNotificationService.initialize();
   runApp(const AbsoApp());
 }
 
@@ -253,7 +255,8 @@ class _AbsoAppState extends State<AbsoApp> {
   int selectedAccentValue = 0xFF245B50;
   String appLanguage = 'ps';
   double appTextScale = 1.0;
-  bool notificationsEnabled = true;
+  bool poemNotificationsEnabled = true;
+  bool imageNotificationsEnabled = true;
   int _selectedShellPage = 0;
   Timer? _textScaleSaveTimer;
 
@@ -282,7 +285,8 @@ class _AbsoAppState extends State<AbsoApp> {
       selectedAccentValue = prefs.getInt('app_accent') ?? 0xFF245B50;
       appLanguage = prefs.getString('app_language') ?? 'ps';
       appTextScale = prefs.getDouble('app_text_scale') ?? 1.0;
-      notificationsEnabled = prefs.getBool('notifications_enabled') ?? true;
+      poemNotificationsEnabled = prefs.getBool('poem_notifications_enabled') ?? true;
+      imageNotificationsEnabled = prefs.getBool('image_notifications_enabled') ?? true;
     });
   }
 
@@ -304,10 +308,20 @@ class _AbsoAppState extends State<AbsoApp> {
     });
   }
 
-  Future<void> _setNotifications(bool value) async {
-    setState(() => notificationsEnabled = value);
+  Future<void> _setPoemNotifications(bool value) async {
+    await AppNotificationService.setPreference('poems', value);
+    if (!mounted) return;
+    setState(() => poemNotificationsEnabled = value);
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('notifications_enabled', value);
+    await prefs.setBool('poem_notifications_enabled', value);
+  }
+
+  Future<void> _setImageNotifications(bool value) async {
+    await AppNotificationService.setPreference('images', value);
+    if (!mounted) return;
+    setState(() => imageNotificationsEnabled = value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('image_notifications_enabled', value);
   }
 
   Future<void> _clearAppCache() async {
@@ -349,10 +363,12 @@ class _AbsoAppState extends State<AbsoApp> {
     await prefs.setBool('dark_mode', false);
     appLanguage = 'ps';
     appTextScale = 1.0;
-    notificationsEnabled = true;
+    poemNotificationsEnabled = true;
+    imageNotificationsEnabled = true;
     await prefs.setString('app_language', appLanguage);
     await prefs.setDouble('app_text_scale', appTextScale);
-    await prefs.setBool('notifications_enabled', notificationsEnabled);
+    await prefs.setBool('poem_notifications_enabled', poemNotificationsEnabled);
+    await prefs.setBool('image_notifications_enabled', imageNotificationsEnabled);
     if (mounted) setState(() {});
   }
 
@@ -452,8 +468,10 @@ class _AbsoAppState extends State<AbsoApp> {
           onLanguageChanged: _setLanguage,
           textScale: appTextScale,
           onTextScaleChanged: _setTextScale,
-          notificationsEnabled: notificationsEnabled,
-          onNotificationsChanged: _setNotifications,
+          poemNotificationsEnabled: poemNotificationsEnabled,
+          imageNotificationsEnabled: imageNotificationsEnabled,
+          onPoemNotificationsChanged: _setPoemNotifications,
+          onImageNotificationsChanged: _setImageNotifications,
           onClearCache: _clearAppCache,
         ),
       ),
@@ -1182,8 +1200,10 @@ class PoetryShell extends StatefulWidget {
     required this.onLanguageChanged,
     required this.textScale,
     required this.onTextScaleChanged,
-    required this.notificationsEnabled,
-    required this.onNotificationsChanged,
+    required this.poemNotificationsEnabled,
+    required this.imageNotificationsEnabled,
+    required this.onPoemNotificationsChanged,
+    required this.onImageNotificationsChanged,
     required this.onClearCache,
   });
   final int selectedPage;
@@ -1199,8 +1219,10 @@ class PoetryShell extends StatefulWidget {
   final ValueChanged<String> onLanguageChanged;
   final double textScale;
   final ValueChanged<double> onTextScaleChanged;
-  final bool notificationsEnabled;
-  final ValueChanged<bool> onNotificationsChanged;
+  final bool poemNotificationsEnabled;
+  final bool imageNotificationsEnabled;
+  final ValueChanged<bool> onPoemNotificationsChanged;
+  final ValueChanged<bool> onImageNotificationsChanged;
   final Future<void> Function() onClearCache;
   @override
   State<PoetryShell> createState() => _PoetryShellState();
@@ -3416,7 +3438,9 @@ class _PoetryShellState extends State<PoetryShell> {
               ]),
             ),
             Divider(height: 1, indent: 16, endIndent: 16, color: colors.outlineVariant.withValues(alpha: .5)),
-            SwitchListTile(secondary: _settingsIcon(Icons.notifications_active_rounded, colors.primary), title: Text(widget.language == 'en' ? 'Notifications' : widget.language == 'fa' ? 'اعلان‌ها' : 'خبرتیاوې', style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(widget.language == 'en' ? 'Notification preference' : widget.language == 'fa' ? 'تنظیم اعلان‌ها' : 'د خبرتیاوو تنظیم'), value: widget.notificationsEnabled, onChanged: (value) => _applyWithoutClosing(() => widget.onNotificationsChanged(value))),
+            SwitchListTile(secondary: _settingsIcon(Icons.menu_book_rounded, colors.primary), title: Text(widget.language == 'en' ? 'New poem notifications' : widget.language == 'fa' ? 'اعلان شعرهای تازه' : 'د نویو شعرونو خبرتیاوې', style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(widget.language == 'en' ? 'When a new poem is published' : widget.language == 'fa' ? 'هنگام نشر شعر تازه' : 'د نوي شعر د خپرېدو پر مهال'), value: widget.poemNotificationsEnabled, onChanged: (value) => _applyWithoutClosing(() => widget.onPoemNotificationsChanged(value))),
+            Divider(height: 1, indent: 16, endIndent: 16, color: colors.outlineVariant.withValues(alpha: .5)),
+            SwitchListTile(secondary: _settingsIcon(Icons.photo_library_rounded, colors.primary), title: Text(widget.language == 'en' ? 'New image notifications' : widget.language == 'fa' ? 'اعلان تصویرهای تازه' : 'د نویو انځورونو خبرتیاوې', style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(widget.language == 'en' ? 'When images are added to an album' : widget.language == 'fa' ? 'هنگام افزودن تصویر به آلبوم' : 'البوم ته د نویو انځورونو د زیاتېدو پر مهال'), value: widget.imageNotificationsEnabled, onChanged: (value) => _applyWithoutClosing(() => widget.onImageNotificationsChanged(value))),
             Divider(height: 1, indent: 16, endIndent: 16, color: colors.outlineVariant.withValues(alpha: .5)),
             ListTile(leading: _settingsIcon(Icons.cleaning_services_rounded, colors.primary), title: Text(widget.language == 'en' ? 'Clear cached data' : widget.language == 'fa' ? 'پاک‌کردن حافظه موقت' : 'د لنډمهاله حافظې پاکول', style: const TextStyle(fontWeight: FontWeight.w800)), subtitle: Text(widget.language == 'en' ? 'Remove locally cached poems and lists' : widget.language == 'fa' ? 'پاک‌کردن نسخه‌های موقت شعرها و فهرست‌ها' : 'په موبایل کې د شعرونو او لېستونو لنډمهاله کاپي پاکوي'), onTap: _confirmClearCache),
             Divider(height: 1, indent: 16, endIndent: 16, color: colors.outlineVariant.withValues(alpha: .5)),
@@ -4247,6 +4271,11 @@ class _TelegramArchiveAdminPageState extends State<TelegramArchiveAdminPage> {
             .ref('telegram_posts/${post['channelId']}/${post['key']}')
             .update({'uploaded': true, 'poemId': poemRef.key});
         uploaded++;
+      }
+      if (uploaded > 0) {
+        await AppNotificationService.sendBroadcast(
+          type: 'poems', eventId: 'telegram_${DateTime.now().microsecondsSinceEpoch}',
+          title: 'نوي شعرونه خپاره شول', body: '$uploaded نوي شعرونه خپاره شول.');
       }
       if (mounted) {
         setState(() {
@@ -6036,6 +6065,11 @@ class _ImageAlbumsAdminPageState extends State<ImageAlbumsAdminPage> {
         final current = await albumRef.child('coverUrl').get();
         if (!current.exists || (current.value ?? '').toString().isEmpty) await albumRef.child('coverUrl').set(url);
       }
+      final albumTitle = (await albumRef.child('title').get()).value?.toString() ?? 'انځوریز البوم';
+      await AppNotificationService.sendBroadcast(
+        type: 'images', eventId: 'album_${albumId}_${DateTime.now().microsecondsSinceEpoch}',
+        title: 'نوي انځورونه اضافه شول',
+        body: '${files.length} انځورونه په «$albumTitle» البوم کې اضافه شول.');
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(files.length.toString() + ' انځورونه البوم ته اضافه شول.')));
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('د انځورونو اپلوډ ناکام شو: ' + e.toString())));
@@ -6733,6 +6767,13 @@ class _PoemEditorState extends State<PoemEditor> {
       } else {
         data['updatedAt'] = ServerValue.timestamp;
         await ref.update(data);
+      }
+      if (widget.poemId == null) {
+        await AppNotificationService.sendBroadcast(
+          type: 'poems', eventId: 'poem_${ref.key}',
+          title: 'نوی شعر خپور شو',
+          body: title.text.trim().isNotEmpty ? title.text.trim() : 'نوی شعر په ادبي خزانه کې خپور شو.',
+        );
       }
       if (mounted) Navigator.pop(context);
     } catch (e) {
