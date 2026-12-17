@@ -2532,25 +2532,55 @@ class _PoetryShellState extends State<PoetryShell> {
               itemBuilder: (context, index) {
                 if (index == 0) {
                   return InkWell(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(20),
                     onTap: () => Navigator.push(context, MaterialPageRoute(
                       builder: (_) => const SavedAlbumImagesPage())),
                     child: SizedBox(width: 126, child: Column(children: [
-                      Container(
-                        height: 112, width: 112,
-                        decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            begin: Alignment.topLeft, end: Alignment.bottomRight,
-                            colors: [Color(0xFF6E4AA1), Color(0xFFCE78A8)]),
-                          borderRadius: BorderRadius.circular(19),
-                          boxShadow: [BoxShadow(color: const Color(0xFF8B5AA8).withValues(alpha: .28),
-                            blurRadius: 12, offset: const Offset(0, 5))]),
-                        child: const Stack(children: [
-                          Positioned(right: 15, top: 16, child: Icon(Icons.photo_outlined, color: Colors.white38, size: 43)),
-                          Center(child: Icon(Icons.favorite_rounded, color: Colors.white, size: 43)),
-                          Positioned(left: 13, bottom: 12, child: Icon(Icons.auto_awesome, color: Colors.white70, size: 17)),
-                        ]),
-                      ),
+                      SizedBox(width: 112, height: 112,
+                        child: Stack(alignment: Alignment.center, clipBehavior: Clip.none,
+                          children: [
+                            Positioned(top: 8, left: 13, right: 5, bottom: 3,
+                              child: Transform.rotate(angle: .13,
+                                child: Container(decoration: BoxDecoration(
+                                  gradient: const LinearGradient(begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [Color(0xFFFF9A9E), Color(0xFFE63950)]),
+                                  borderRadius: BorderRadius.circular(20),
+                                  boxShadow: [BoxShadow(
+                                    color: const Color(0xFFE63950).withValues(alpha: .20),
+                                    blurRadius: 12, offset: const Offset(0, 5))])))),
+                            Positioned(top: 3, left: 5, right: 13, bottom: 8,
+                              child: Transform.rotate(angle: -.12,
+                                child: Container(decoration: BoxDecoration(
+                                  gradient: const LinearGradient(begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [Color(0xFFFF6B78), Color(0xFFB91535)]),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: Colors.white.withValues(alpha: .45), width: 1.2),
+                                  boxShadow: [BoxShadow(
+                                    color: const Color(0xFFB91535).withValues(alpha: .28),
+                                    blurRadius: 16, offset: const Offset(0, 7))])))),
+                            Container(width: 91, height: 91,
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [Color(0xFFFF5268), Color(0xFFB51232)]),
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(color: Colors.white.withValues(alpha: .72), width: 2),
+                                boxShadow: [BoxShadow(
+                                  color: const Color(0xFF9F1239).withValues(alpha: .25),
+                                  blurRadius: 13, offset: const Offset(0, 5))]),
+                              child: Stack(alignment: Alignment.center, children: [
+                                const Positioned(top: 9, right: 9,
+                                  child: Icon(Icons.auto_awesome_rounded,
+                                    color: Colors.white70, size: 15)),
+                                const Icon(Icons.favorite_rounded, color: Colors.white,
+                                  size: 43, shadows: [Shadow(color: Color(0x66A00020), blurRadius: 9)]),
+                                const Positioned(bottom: 8, left: 9,
+                                  child: Icon(Icons.photo_library_rounded,
+                                    color: Colors.white70, size: 16)),
+                              ])),
+                          ])),
                       const SizedBox(height: 7),
                       Text(_tr('خوښ شوي انځورونه', 'تصاویر پسندشده', 'Liked images'),
                         maxLines: 1, overflow: TextOverflow.ellipsis,
