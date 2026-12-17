@@ -2528,22 +2528,83 @@ class _PoetryShellState extends State<PoetryShell> {
             else if (albums.isEmpty) Container(width: double.infinity, padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: .45), borderRadius: BorderRadius.circular(20)),
               child: Text(_tr('تر اوسه انځوریز البوم نشته.', 'هنوز آلبوم تصویری وجود ندارد.', 'No image albums yet.'), textAlign: TextAlign.center))
-            else SizedBox(height: 164, child: ListView.separated(
+            else SizedBox(height: 190, child: ListView.separated(
               scrollDirection: Axis.horizontal, itemCount: albums.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              separatorBuilder: (_, __) => const SizedBox(width: 13),
               itemBuilder: (context, index) {
-                final album = albums[index]; final cover = (album['coverUrl'] ?? '').toString();
-                return InkWell(borderRadius: BorderRadius.circular(22),
+                final album = albums[index];
+                final rawImages = album['images'];
+                final previewUrls = <String>[];
+                if (rawImages is Map) {
+                  for (final value in rawImages.values) {
+                    if (value is Map && (value['url'] ?? '').toString().isNotEmpty) {
+                      previewUrls.add(value['url'].toString());
+                      if (previewUrls.length == 4) break;
+                    }
+                  }
+                }
+                if (previewUrls.isEmpty && (album['coverUrl'] ?? '').toString().isNotEmpty) {
+                  previewUrls.add(album['coverUrl'].toString());
+                }
+                return InkWell(
+                  borderRadius: BorderRadius.circular(23),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ImageAlbumViewerPage(album: album))),
-                  child: SizedBox(width: 132, child: ClipRRect(borderRadius: BorderRadius.circular(22),
-                    child: Stack(fit: StackFit.expand, children: [
-                      if (cover.isNotEmpty) Image.network(cover, fit: BoxFit.cover)
-                      else Container(decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF174E48), Color(0xFFB28A4A)])),
-                        child: const Icon(Icons.photo_library_rounded, color: Colors.white, size: 42)),
-                      const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xCC000000)]))),
-                      Positioned(right: 10, left: 10, bottom: 10, child: Text((album['title'] ?? 'انځوریز البوم').toString(),
-                        maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900))),
-                    ]))));
+                  child: SizedBox(
+                    width: 166,
+                    child: Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(23),
+                        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .55)),
+                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .07), blurRadius: 12, offset: const Offset(0, 5))],
+                      ),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(17),
+                            child: Stack(children: [
+                              Positioned.fill(child: GridView.count(
+                                physics: const NeverScrollableScrollPhysics(),
+                                padding: EdgeInsets.zero,
+                                crossAxisCount: 2,
+                                crossAxisSpacing: 3,
+                                mainAxisSpacing: 3,
+                                children: List.generate(4, (i) {
+                                  if (i < previewUrls.length) {
+                                    return Image.network(previewUrls[i], fit: BoxFit.cover,
+                                      errorBuilder: (_, __, ___) => Container(color: const Color(0xFFE8E0D3), child: const Icon(Icons.image_not_supported_outlined)));
+                                  }
+                                  return Container(
+                                    color: const Color(0xFFEDE6DA),
+                                    child: Icon(Icons.photo_outlined, color: const Color(0xFF9B815B), size: 23),
+                                  );
+                                }),
+                              )),
+                              Positioned(
+                                left: 7, top: 7,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: .58), borderRadius: BorderRadius.circular(20)),
+                                  child: Text(
+                                    (rawImages is Map ? rawImages.length : previewUrls.length).toString() + ' انځورونه',
+                                    style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
+                                  ),
+                                ),
+                              ),
+                            ]),
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Text(
+                          (album['title'] ?? 'انځوریز البوم').toString(),
+                          maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right,
+                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Theme.of(context).colorScheme.primary),
+                        ),
+                      ]),
+                    ),
+                  ),
+                );
               })),
           ]));
       });
