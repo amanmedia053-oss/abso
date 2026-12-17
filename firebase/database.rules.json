@@ -145,6 +145,23 @@
         }
       }
     },
+    "fcm_tokens": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        "$tokenKey": {
+          ".write": "auth != null && auth.uid == $uid",
+          ".validate": "newData.isString() && newData.val().length > 20"
+        }
+      }
+    },
+    "notification_preferences": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+        "poems": { ".validate": "newData.isBoolean()" },
+        "images": { ".validate": "newData.isBoolean()" }
+      }
+    },
     "image_album_likes": {
       "$imageKey": {
         ".read": "auth != null",
