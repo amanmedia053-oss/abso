@@ -2547,93 +2547,86 @@ class _PoetryShellState extends State<PoetryShell> {
                   previewUrls.add(album['coverUrl'].toString());
                 }
                 return InkWell(
-                  borderRadius: BorderRadius.circular(23),
+                  borderRadius: BorderRadius.circular(20),
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ImageAlbumViewerPage(album: album))),
                   child: SizedBox(
                     width: 166,
-                    child: Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(23),
-                        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .55)),
-                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .07), blurRadius: 12, offset: const Offset(0, 5))],
-                      ),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Expanded(
-                          child: SizedBox(
-                            height: 130,
-                            child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                for (int layer = 2; layer >= 1; layer--)
-                                  Positioned(
-                                    top: 3.0 + (2 - layer) * 4,
-                                    left: 10.0 + (2 - layer) * 5,
-                                    right: 10.0 + (2 - layer) * 5,
-                                    bottom: 5.0 + (2 - layer) * 4,
-                                    child: Transform.rotate(
-                                      angle: layer == 2 ? -0.075 : 0.045,
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(16),
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                                            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .7)),
-                                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .12), blurRadius: 8, offset: const Offset(0, 3))],
-                                          ),
-                                          child: previewUrls.length > layer
-                                              ? Image.network(previewUrls[layer], fit: BoxFit.cover,
-                                                  errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEDE6DA)))
-                                              : const ColoredBox(color: Color(0xFFEDE6DA)),
-                                        ),
-                                      ),
-                                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          height: 151,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              // Back photo: deliberately offset so its edges remain clearly visible.
+                              Positioned(
+                                left: 0, right: 19, top: 5, bottom: 10,
+                                child: Transform.rotate(
+                                  angle: -0.13,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(17),
+                                    child: previewUrls.length > 2
+                                        ? Image.network(previewUrls[2], fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEDE6DA)))
+                                        : const ColoredBox(color: Color(0xFFEDE6DA)),
                                   ),
-                                Positioned.fill(
-                                  child: Padding(
-                                    padding: const EdgeInsets.fromLTRB(7, 9, 7, 4),
-                                    child: Transform.rotate(
-                                      angle: -0.012,
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(16),
-                                        child: Container(
-                                          decoration: BoxDecoration(
-                                            color: Theme.of(context).colorScheme.surface,
-                                            border: Border.all(color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: .7)),
-                                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .16), blurRadius: 10, offset: const Offset(0, 4))],
-                                          ),
-                                          child: previewUrls.isNotEmpty
-                                              ? Image.network(previewUrls.first, fit: BoxFit.cover, width: double.infinity,
-                                                  errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEDE6DA), child: Center(child: Icon(Icons.image_not_supported_outlined))))
-                                              : const ColoredBox(color: Color(0xFFEDE6DA), child: Center(child: Icon(Icons.photo_outlined, color: Color(0xFF9B815B), size: 30))),
-                                        ),
+                                ),
+                              ),
+                              // Middle photo.
+                              Positioned(
+                                left: 12, right: 2, top: 1, bottom: 15,
+                                child: Transform.rotate(
+                                  angle: 0.105,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(17),
+                                    child: previewUrls.length > 1
+                                        ? Image.network(previewUrls[1], fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEDE6DA)))
+                                        : const ColoredBox(color: Color(0xFFEDE6DA)),
+                                  ),
+                                ),
+                              ),
+                              // Front photo, with no surrounding white card.
+                              Positioned(
+                                left: 19, right: 17, top: 14, bottom: 0,
+                                child: Transform.rotate(
+                                  angle: -0.012,
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(17),
+                                    child: DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .20), blurRadius: 12, offset: const Offset(0, 5))],
                                       ),
+                                      child: previewUrls.isNotEmpty
+                                          ? Image.network(previewUrls.first, fit: BoxFit.cover, width: double.infinity,
+                                              errorBuilder: (_, __, ___) => const ColoredBox(color: Color(0xFFEDE6DA), child: Center(child: Icon(Icons.image_not_supported_outlined))))
+                                          : const ColoredBox(color: Color(0xFFEDE6DA), child: Center(child: Icon(Icons.photo_outlined, color: Color(0xFF9B815B), size: 30))),
                                     ),
                                   ),
                                 ),
-                                Positioned(
-                                  left: 7, top: 7,
-                                  child: Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                                    decoration: BoxDecoration(color: Colors.black.withValues(alpha: .58), borderRadius: BorderRadius.circular(20)),
-                                    child: Text(
-                                      (rawImages is Map ? rawImages.length : previewUrls.length).toString() + ' انځورونه',
-                                      style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
-                                    ),
+                              ),
+                              Positioned(
+                                left: 24, top: 20,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: .62), borderRadius: BorderRadius.circular(20)),
+                                  child: Text(
+                                    (rawImages is Map ? rawImages.length : previewUrls.length).toString() + ' انځورونه',
+                                    style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w800),
                                   ),
                                 ),
-                              ],
-                            ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 7),
+                        const SizedBox(height: 8),
                         Text(
                           (album['title'] ?? 'انځوریز البوم').toString(),
                           maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right,
                           style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Theme.of(context).colorScheme.primary),
                         ),
-                      ]),
+                      ],
                     ),
                   ),
                 );
