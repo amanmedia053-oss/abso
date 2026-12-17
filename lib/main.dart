@@ -5435,7 +5435,7 @@ class _CollectionHeaderDelegate extends SliverPersistentHeaderDelegate {
               gradient: LinearGradient(colors: [
                 accent.withValues(alpha: 0), accent.withValues(alpha: .55),
                 accent.withValues(alpha: 0),
-              ])))),
+              ]))))),
         Positioned(top: 5, right: 7,
           child: IconButton(
             onPressed: () => Navigator.maybePop(context),
