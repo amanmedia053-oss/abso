@@ -4,6 +4,7 @@ const PROJECT_ID = "arwapoh";
 const DATABASE_URL = "https://arwapoh-default-rtdb.firebaseio.com";
 const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 const DB_SCOPE = "https://www.googleapis.com/auth/firebase.database";
+const EMAIL_SCOPE = "https://www.googleapis.com/auth/userinfo.email";
 const jwks = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -36,7 +37,7 @@ async function getGoogleAccessToken(account: Record<string, string>): Promise<st
   const unsigned = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" })) + "." +
     b64url(JSON.stringify({
       iss: account.client_email,
-      scope: FCM_SCOPE + " " + DB_SCOPE,
+      scope: FCM_SCOPE + " " + DB_SCOPE + " " + EMAIL_SCOPE,
       aud: "https://oauth2.googleapis.com/token",
       iat: now,
       exp: now + 3600,
@@ -62,18 +63,20 @@ async function getGoogleAccessToken(account: Record<string, string>): Promise<st
 }
 
 async function dbGet(path: string, access: string): Promise<any> {
-  const response = await fetch(DATABASE_URL + "/" + path + ".json?access_token=" + encodeURIComponent(access));
-  if (!response.ok) throw new Error("Firebase database read failed");
+  const response = await fetch(DATABASE_URL + "/" + path + ".json", {
+    headers: { "Authorization": "Bearer " + access },
+  });
+  if (!response.ok) throw new Error("Firebase database read failed (" + response.status + "): " + (await response.text()).slice(0, 500));
   return await response.json();
 }
 
 async function dbPut(path: string, value: unknown, access: string): Promise<void> {
-  const response = await fetch(DATABASE_URL + "/" + path + ".json?access_token=" + encodeURIComponent(access), {
+  const response = await fetch(DATABASE_URL + "/" + path + ".json", {
     method: "PUT",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Authorization": "Bearer " + access, "Content-Type": "application/json" },
     body: JSON.stringify(value),
   });
-  if (!response.ok) throw new Error("Firebase database write failed");
+  if (!response.ok) throw new Error("Firebase database write failed (" + response.status + "): " + (await response.text()).slice(0, 500));
 }
 
 Deno.serve(async (req: Request) => {
