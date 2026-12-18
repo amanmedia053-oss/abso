@@ -129,7 +129,7 @@ class AppNotificationService {
     }
   }
 
-  static Future<void> sendBroadcast({
+  static Future<String?> sendBroadcast({
     required String type,
     required String eventId,
     required String title,
@@ -149,9 +149,14 @@ class AppNotificationService {
         },
         body: jsonEncode({'type': type, 'eventId': eventId, 'title': title, 'body': body}),
       ).timeout(const Duration(seconds: 25));
-      if (response.statusCode < 200 || response.statusCode >= 300) return;
-    } catch (_) {
-      // A push failure must not undo a successfully published poem or album upload.
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return 'HTTP ${response.statusCode}: ${response.body}';
+      }
+      return null;
+    } catch (e) {
+      // Return the error so the upload screen can distinguish upload success
+      // from notification delivery failure.
+      return e.toString();
     }
   }
 
