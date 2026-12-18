@@ -158,8 +158,12 @@
       "$uid": {
         ".read": "auth != null && auth.uid == $uid",
         ".write": "auth != null && auth.uid == $uid",
-        "poems": { ".validate": "newData.isBoolean()" },
-        "images": { ".validate": "newData.isBoolean()" }
+        "poems": {
+          ".validate": "newData.isBoolean()"
+        },
+        "images": {
+          ".validate": "newData.isBoolean()"
+        }
       }
     },
     "image_album_likes": {
@@ -204,6 +208,15 @@
           ".write": "auth != null && auth.uid == $uid && !data.exists() && newData.val() == true",
           ".validate": "newData.isBoolean()"
         }
+      }
+    },
+    "image_albums": {
+      ".read": true,
+      ".indexOn": [
+        "createdAt"
+      ],
+      "$albumId": {
+        ".write": "auth != null && root.child('admins').child(auth.uid).child('role').val() == 'admin'"
       }
     }
   }
