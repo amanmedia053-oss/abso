@@ -5613,6 +5613,7 @@ class _TypingCoupletBoxState extends State<_TypingCoupletBox> {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     final items = _items;
     if (items.isEmpty) return const SizedBox.shrink();
     final item = items[_itemIndex % items.length];
@@ -5621,46 +5622,231 @@ class _TypingCoupletBoxState extends State<_TypingCoupletBox> {
     final shown = currentText.substring(0, _charIndex.clamp(0, currentText.length));
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 25),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => widget.onPoemTap(poem),
-          child: Ink(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 13, 16, 13),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft,
-                colors: [c.primaryContainer.withValues(alpha: .72), c.surface, const Color(0xFFB77928).withValues(alpha: .12)]),
-              border: Border.all(color: c.primary.withValues(alpha: .18)),
-              boxShadow: [BoxShadow(color: c.primary.withValues(alpha: .08), blurRadius: 16, offset: const Offset(0, 5))],
-            ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Icon(Icons.format_quote_rounded, color: c.primary, size: 19),
-                const SizedBox(width: 6),
-                Text('د ورځې دوه بيتي', style: TextStyle(color: c.primary, fontSize: 11, fontWeight: FontWeight.w900)),
-                const Spacer(),
-                Icon(Icons.touch_app_rounded, color: c.onSurfaceVariant, size: 15),
-              ]),
-              const SizedBox(height: 9),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 280),
-                child: FormattedText(
-                  shown + (_charIndex < currentText.length ? '▏' : ''),
-                  key: ValueKey(_itemIndex),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: c.onSurface, fontSize: 14, height: 1.9, fontWeight: FontWeight.w800),
-                  linkColor: c.primary,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: .97, end: 1),
+        duration: const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (context, scale, child) =>
+            Transform.scale(scale: scale, child: child),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(27),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(27),
+                onTap: () => widget.onPoemTap(poem),
+                child: Ink(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(17, 16, 17, 15),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: dark
+                          ? [
+                              const Color(0xD92B5149),
+                              const Color(0xD91D292D),
+                              const Color(0xC94B3828),
+                            ]
+                          : [
+                              const Color(0xE8F5F4E9),
+                              const Color(0xE8FFFFFF),
+                              const Color(0xDDF0E4CE),
+                            ],
+                    ),
+                    borderRadius: BorderRadius.circular(27),
+                    border: Border.all(
+                      color: dark
+                          ? Colors.white.withValues(alpha: .19)
+                          : const Color(0xFFB58A4B).withValues(alpha: .34),
+                      width: 1.2,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF285D50).withValues(alpha: dark ? .20 : .12),
+                        blurRadius: 26,
+                        offset: const Offset(0, 10),
+                      ),
+                      BoxShadow(
+                        color: const Color(0xFFC39A5B).withValues(alpha: .12),
+                        blurRadius: 16,
+                        offset: const Offset(0, -2),
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        top: -35,
+                        left: -25,
+                        child: IgnorePointer(
+                          child: Container(
+                            width: 105,
+                            height: 105,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: RadialGradient(
+                                colors: [
+                                  const Color(0xFFC49A58).withValues(alpha: .18),
+                                  const Color(0xFFC49A58).withValues(alpha: 0),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: const Color(0xFF286455).withValues(alpha: .13),
+                                  border: Border.all(
+                                    color: const Color(0xFFC49A58).withValues(alpha: .38),
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.auto_awesome_rounded,
+                                  size: 18,
+                                  color: Color(0xFFB18443),
+                                ),
+                              ),
+                              const SizedBox(width: 9),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'د ورځې دوه بيتي',
+                                      style: TextStyle(
+                                        color: dark ? const Color(0xFFE5C994) : const Color(0xFF285D50),
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'د ادب له نړۍ یوه ښکلې ډالۍ',
+                                      style: TextStyle(
+                                        color: c.onSurfaceVariant.withValues(alpha: .78),
+                                        fontSize: 9,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                Icons.format_quote_rounded,
+                                color: const Color(0xFFB18443).withValues(alpha: .85),
+                                size: 25,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 15),
+                          Container(
+                            height: 1,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.transparent,
+                                  const Color(0xFFC49A58).withValues(alpha: .65),
+                                  Colors.transparent,
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 15),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 550),
+                            switchInCurve: Curves.easeOutCubic,
+                            transitionBuilder: (child, animation) => FadeTransition(
+                              opacity: animation,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(0, .10),
+                                  end: Offset.zero,
+                                ).animate(animation),
+                                child: child,
+                              ),
+                            ),
+                            child: FormattedText(
+                              shown + (_charIndex < currentText.length ? '▏' : ''),
+                              key: ValueKey(_itemIndex),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: c.onSurface,
+                                fontSize: 15,
+                                height: 2,
+                                fontWeight: FontWeight.w800,
+                              ),
+                              linkColor: c.primary,
+                            ),
+                          ),
+                          if (poem.poet.isNotEmpty) ...[
+                            const SizedBox(height: 13),
+                            Row(
+                              children: [
+                                const Expanded(
+                                  child: Divider(
+                                    endIndent: 10,
+                                    color: Color(0x55B18443),
+                                  ),
+                                ),
+                                Flexible(
+                                  child: Text(
+                                    '— ${poem.poet}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: dark ? const Color(0xFFE0C18C) : const Color(0xFF55766B),
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                                const Expanded(
+                                  child: Divider(
+                                    indent: 10,
+                                    color: Color(0x55B18443),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.touch_app_rounded,
+                                  size: 14, color: c.onSurfaceVariant.withValues(alpha: .7)),
+                                const SizedBox(width: 5),
+                                Text(
+                                  'د بشپړ شعر لوستلو لپاره لمس کړئ',
+                                  style: TextStyle(
+                                    fontSize: 9,
+                                    color: c.onSurfaceVariant.withValues(alpha: .78),
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              if (poem.poet.isNotEmpty) ...[
-                const SizedBox(height: 5),
-                Align(alignment: Alignment.centerLeft,
-                  child: Text('— ${poem.poet}', style: TextStyle(color: c.onSurfaceVariant, fontSize: 10, fontWeight: FontWeight.w700))),
-              ],
-            ]),
+            ),
           ),
         ),
       ),
