@@ -649,88 +649,345 @@ class _AccountAccessPageState extends State<AccountAccessPage> {
   @override
   Widget build(BuildContext context) {
     final c = Theme.of(context).colorScheme;
-    return Directionality(textDirection: TextDirection.rtl, child: Scaffold(
-      body: Container(
-        decoration: BoxDecoration(gradient: LinearGradient(
-          begin: Alignment.topRight, end: Alignment.bottomLeft,
-          colors: [c.primaryContainer.withValues(alpha: .65), c.surface, c.surface])),
-        child: SafeArea(child: Center(child: SingleChildScrollView(
-          padding: const EdgeInsets.all(22),
-          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 430),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (widget.onSkip != null)
-                Align(alignment: Alignment.topRight, child: TextButton.icon(
-                  onPressed: busy ? null : widget.onSkip,
-                  icon: const Icon(Icons.skip_next_rounded),
-                  label: const Text('Skip / تېرېدل'),
-                )),
-              Center(child: Column(children: [
-                CircleAvatar(
-                  radius: 43,
-                  backgroundColor: c.primaryContainer,
-                  backgroundImage: uploadedProfileUrl != null
-                      ? NetworkImage(uploadedProfileUrl!)
-                      : (profileImage != null ? FileImage(File(profileImage!.path)) : null) as ImageProvider?,
-                  child: profileImage == null && uploadedProfileUrl == null
-                      ? Icon(Icons.person_rounded, size: 38, color: c.primary) : null,
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                    colors: dark
+                        ? const [Color(0xFF102A27), Color(0xFF171D2B), Color(0xFF10151D)]
+                        : const [Color(0xFFE5F1E9), Color(0xFFF9F5EA), Color(0xFFE9E4D7)],
+                  ),
                 ),
-                const SizedBox(height: 7),
-                TextButton.icon(
-                  onPressed: busy ? null : () async {
-                    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 900);
-                    if (picked != null && mounted) setState(() { profileImage = picked; uploadedProfileUrl = null; });
-                  },
-                  icon: const Icon(Icons.add_a_photo_outlined, size: 17),
-                  label: const Text('د پروفایل انځور ټاکل'),
-                ),
-              ])),
-              const SizedBox(height: 10),
-              const Text('ادبي خزانه', textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 27, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 7),
-              Text('د خپلې خوښې له لارې خوندي حساب ته ننوځئ',
-                textAlign: TextAlign.center, style: TextStyle(color: c.onSurfaceVariant)),
-              const SizedBox(height: 25),
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: true, label: Text('نوی حساب')),
-                  ButtonSegment(value: false, label: Text('ننوتل')),
-                ],
-                selected: {create},
-                onSelectionChanged: (v) => setState(() { create = v.first; error = null; }),
               ),
-              const SizedBox(height: 18),
-              if (create) TextField(controller: name, decoration: const InputDecoration(
-                labelText: 'ستاسو نوم', prefixIcon: Icon(Icons.person_outline_rounded))),
-              if (create) const SizedBox(height: 12),
-              TextField(controller: email, keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(labelText: 'ایمیل', prefixIcon: Icon(Icons.email_outlined))),
-              const SizedBox(height: 12),
-              TextField(controller: password, obscureText: true,
-                decoration: const InputDecoration(labelText: 'پټنوم', prefixIcon: Icon(Icons.lock_outline_rounded))),
-              const SizedBox(height: 14),
-              FilledButton.icon(onPressed: busy ? null : _emailAuth,
-                icon: const Icon(Icons.login_rounded),
-                label: Text(create ? 'د ایمیل له لارې حساب جوړول' : 'ایمیل سره ننوتل')),
-              const SizedBox(height: 10),
-              if (widget.allowGuest) ...[
-                const SizedBox(height: 18),
-                const Divider(),
-                OutlinedButton.icon(
-                  onPressed: busy ? null : _continueAsGuest,
-                  icon: const Icon(Icons.person_outline_rounded),
-                  label: const Text('د مېلمه په توګه دوام')),
-              ],
-              if (busy) const Padding(padding: EdgeInsets.all(12),
-                child: Center(child: CircularProgressIndicator())),
-              if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
-                child: Text(error!, textAlign: TextAlign.center,
-                  style: TextStyle(color: c.error, fontSize: 12))),
-            ]),
-          ),
-        ))),
+            ),
+            Positioned(top: -75, right: -55, child: _authGlow(210, const Color(0xFFB98A45))),
+            Positioned(bottom: -90, left: -65, child: _authGlow(240, const Color(0xFF2C7664))),
+            SafeArea(
+              child: Center(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 440),
+                    child: TweenAnimationBuilder<double>(
+                      tween: Tween(begin: .88, end: 1),
+                      duration: const Duration(milliseconds: 850),
+                      curve: Curves.easeOutBack,
+                      builder: (context, scale, child) => Opacity(
+                        opacity: ((scale - .88) / .12).clamp(0.0, 1.0).toDouble(),
+                        child: Transform.scale(scale: scale, child: child),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (widget.onSkip != null)
+                            Align(
+                              alignment: Alignment.topLeft,
+                              child: TextButton.icon(
+                                onPressed: busy ? null : widget.onSkip,
+                                icon: const Icon(Icons.arrow_back_rounded),
+                                label: const Text('وروسته'),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: c.onSurface,
+                                  backgroundColor: c.surface.withValues(alpha: .30),
+                                  shape: const StadiumBorder(),
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: 8),
+                          Center(
+                            child: Column(
+                              children: [
+                                TweenAnimationBuilder<double>(
+                                  tween: Tween(begin: .72, end: 1),
+                                  duration: const Duration(milliseconds: 1100),
+                                  curve: Curves.elasticOut,
+                                  builder: (context, value, child) =>
+                                      Transform.scale(scale: value, child: child),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      gradient: const LinearGradient(
+                                        colors: [Color(0xFFD8B477), Color(0xFF286455), Color(0xFF173E36)],
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: const Color(0xFF286455).withValues(alpha: .24),
+                                          blurRadius: 28,
+                                          spreadRadius: 2,
+                                        ),
+                                      ],
+                                    ),
+                                    child: CircleAvatar(
+                                      radius: 43,
+                                      backgroundColor: dark ? const Color(0xFF1D302D) : const Color(0xFFF7F2E7),
+                                      backgroundImage: uploadedProfileUrl != null
+                                          ? NetworkImage(uploadedProfileUrl!)
+                                          : (profileImage != null
+                                              ? FileImage(File(profileImage!.path))
+                                              : null) as ImageProvider?,
+                                      child: profileImage == null && uploadedProfileUrl == null
+                                          ? Icon(Icons.auto_awesome_rounded, size: 39, color: dark ? const Color(0xFFE3C58E) : const Color(0xFF286455))
+                                          : null,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 10),
+                                TextButton.icon(
+                                  onPressed: busy ? null : () async {
+                                    final picked = await ImagePicker().pickImage(
+                                      source: ImageSource.gallery, imageQuality: 82, maxWidth: 900);
+                                    if (picked != null && mounted) {
+                                      setState(() { profileImage = picked; uploadedProfileUrl = null; });
+                                    }
+                                  },
+                                  icon: const Icon(Icons.add_a_photo_outlined, size: 17),
+                                  label: const Text('د پروفایل انځور ټاکل'),
+                                ),
+                                const SizedBox(height: 3),
+                                const Text(
+                                  'ادبي خزانه',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900, letterSpacing: .2),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  'د ادب په نړۍ کې خپل ځانګړی حساب جوړ کړئ',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(color: c.onSurfaceVariant, fontSize: 12),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 24),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(30),
+                            child: BackdropFilter(
+                              filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                              child: Container(
+                                padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
+                                decoration: BoxDecoration(
+                                  color: (dark ? const Color(0xFF202C2B) : Colors.white).withValues(alpha: dark ? .58 : .66),
+                                  borderRadius: BorderRadius.circular(30),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: dark ? .19 : .72),
+                                    width: 1.25,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: dark ? .22 : .07),
+                                      blurRadius: 32,
+                                      offset: const Offset(0, 14),
+                                    ),
+                                    BoxShadow(
+                                      color: const Color(0xFFC39A5B).withValues(alpha: .10),
+                                      blurRadius: 20,
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: c.surface.withValues(alpha: .42),
+                                        borderRadius: BorderRadius.circular(18),
+                                        border: Border.all(color: Colors.white.withValues(alpha: .18)),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          _authModeTab('نوی حساب', true, c),
+                                          _authModeTab('ننوتل', false, c),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 20),
+                                    AnimatedSwitcher(
+                                      duration: const Duration(milliseconds: 320),
+                                      transitionBuilder: (child, animation) => FadeTransition(
+                                        opacity: animation,
+                                        child: SlideTransition(
+                                          position: Tween<Offset>(
+                                            begin: const Offset(0, .08), end: Offset.zero,
+                                          ).animate(animation),
+                                          child: child,
+                                        ),
+                                      ),
+                                      child: Column(
+                                        key: ValueKey(create),
+                                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                                        children: [
+                                          if (create) ...[
+                                            _authField(name, 'ستاسو بشپړ نوم', Icons.person_outline_rounded),
+                                            const SizedBox(height: 13),
+                                          ],
+                                          _authField(email, 'برېښنالیک (Email)', Icons.alternate_email_rounded,
+                                            keyboard: TextInputType.emailAddress),
+                                          const SizedBox(height: 13),
+                                          _authField(password, 'پټنوم (لږ تر لږه ۶ توري)', Icons.lock_outline_rounded,
+                                            obscure: true),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 19),
+                                    AnimatedContainer(
+                                      duration: const Duration(milliseconds: 300),
+                                      height: 54,
+                                      decoration: BoxDecoration(
+                                        gradient: const LinearGradient(
+                                          colors: [Color(0xFF286455), Color(0xFF173F37), Color(0xFFB17C3D)],
+                                        ),
+                                        borderRadius: BorderRadius.circular(18),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: const Color(0xFF286455).withValues(alpha: .24),
+                                            blurRadius: 17,
+                                            offset: const Offset(0, 7),
+                                          ),
+                                        ],
+                                      ),
+                                      child: FilledButton.icon(
+                                        onPressed: busy ? null : _emailAuth,
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: Colors.transparent,
+                                          shadowColor: Colors.transparent,
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                        ),
+                                        icon: busy
+                                            ? const SizedBox(width: 19, height: 19,
+                                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                            : Icon(create ? Icons.person_add_alt_1_rounded : Icons.login_rounded),
+                                        label: Text(
+                                          create ? 'خپل حساب جوړ کړئ' : 'خپل حساب ته ننوځئ',
+                                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14),
+                                        ),
+                                      ),
+                                    ),
+                                    if (widget.allowGuest) ...[
+                                      const SizedBox(height: 12),
+                                      OutlinedButton.icon(
+                                        onPressed: busy ? null : _continueAsGuest,
+                                        icon: const Icon(Icons.explore_outlined),
+                                        label: const Text('د مېلمه په توګه دوام'),
+                                        style: OutlinedButton.styleFrom(
+                                          padding: const EdgeInsets.symmetric(vertical: 14),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+                                        ),
+                                      ),
+                                    ],
+                                    if (busy && !widget.allowGuest)
+                                      const Padding(
+                                        padding: EdgeInsets.only(top: 12),
+                                        child: LinearProgressIndicator(minHeight: 2),
+                                      ),
+                                    if (error != null)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 14),
+                                        child: Container(
+                                          padding: const EdgeInsets.all(11),
+                                          decoration: BoxDecoration(
+                                            color: c.errorContainer.withValues(alpha: .55),
+                                            borderRadius: BorderRadius.circular(14),
+                                          ),
+                                          child: Text(error!, textAlign: TextAlign.center,
+                                            style: TextStyle(color: c.error, fontSize: 12)),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            'ستاسو معلومات خوندي ساتل کېږي • ادبي خزانه',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 10, color: c.onSurfaceVariant.withValues(alpha: .8)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
-    ));
+    );
+  }
+
+  Widget _authGlow(double size, Color color) => IgnorePointer(
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(colors: [color.withValues(alpha: .22), color.withValues(alpha: 0)]),
+      ),
+    ),
+  );
+
+  Widget _authModeTab(String title, bool value, ColorScheme c) {
+    final selected = create == value;
+    return Expanded(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: busy ? null : () => setState(() { create = value; error = null; }),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            gradient: selected
+                ? const LinearGradient(colors: [Color(0xFF286455), Color(0xFF173F37)])
+                : null,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: selected
+                ? [BoxShadow(color: const Color(0xFF286455).withValues(alpha: .22), blurRadius: 12, offset: const Offset(0, 4))]
+                : null,
+          ),
+          child: Text(title, textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900,
+              color: selected ? Colors.white : c.onSurfaceVariant)),
+        ),
+      ),
+    );
+  }
+
+  Widget _authField(TextEditingController controller, String label, IconData icon,
+      {TextInputType keyboard = TextInputType.text, bool obscure = false}) {
+    return TextField(
+      controller: controller,
+      keyboardType: keyboard,
+      obscureText: obscure,
+      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon, size: 20),
+        filled: true,
+        fillColor: Theme.of(context).colorScheme.surface.withValues(alpha: .48),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 17),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(17), borderSide: BorderSide.none),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(17),
+          borderSide: BorderSide(color: Colors.white.withValues(alpha: .22)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(17),
+          borderSide: const BorderSide(color: Color(0xFFB98A45), width: 1.5),
+        ),
+      ),
+    );
   }
 }
 
