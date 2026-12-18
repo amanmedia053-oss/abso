@@ -1,4 +1,5 @@
 // Guest-first authentication flow and swipeable image albums.
+import 'dart:ui';
 import 'dart:io';
 import 'dart:typed_data';
 import 'package:flutter/gestures.dart';
@@ -2320,148 +2321,219 @@ class _PoetryShellState extends State<PoetryShell> {
     final shouldExit = await showDialog<bool>(
       context: context,
       barrierDismissible: true,
-      barrierColor: Colors.black.withValues(alpha: .62),
+      barrierColor: const Color(0xCC061512),
       builder: (dialogContext) {
+        final isDark = Theme.of(dialogContext).brightness == Brightness.dark;
         final colors = Theme.of(dialogContext).colorScheme;
         return Dialog(
           backgroundColor: Colors.transparent,
           elevation: 0,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-          child: Container(
-            decoration: BoxDecoration(
-              color: colors.surface,
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(
-                color: colors.outlineVariant.withValues(alpha: .55),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: .24),
-                  blurRadius: 35,
-                  offset: const Offset(0, 18),
-                ),
-              ],
+          insetPadding: const EdgeInsets.symmetric(horizontal: 25),
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: .84, end: 1),
+            duration: const Duration(milliseconds: 520),
+            curve: Curves.easeOutBack,
+            builder: (context, scale, child) => Opacity(
+              opacity: ((scale - .84) / .16).clamp(0.0, 1.0),
+              child: Transform.scale(scale: scale, child: child),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(29),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(22, 25, 22, 23),
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topRight,
-                        end: Alignment.bottomLeft,
-                        colors: [
-                          Color(0xFF153F37),
-                          Color(0xFF246052),
-                          Color(0xFFB77928),
-                        ],
+              borderRadius: BorderRadius.circular(32),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                child: Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Colors.white.withValues(alpha: isDark ? .17 : .34),
+                        const Color(0xFF174B40).withValues(alpha: .88),
+                        const Color(0xFF102B27).withValues(alpha: .96),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(32),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: .42),
+                      width: 1.25,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFF0C3D32).withValues(alpha: .42),
+                        blurRadius: 42,
+                        spreadRadius: 2,
+                        offset: const Offset(0, 20),
                       ),
-                    ),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 76,
-                          height: 76,
+                      BoxShadow(
+                        color: const Color(0xFFD6A34A).withValues(alpha: .16),
+                        blurRadius: 28,
+                        spreadRadius: -4,
+                      ),
+                    ],
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        top: -55,
+                        left: -35,
+                        child: Container(
+                          width: 150,
+                          height: 150,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: .16),
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: .35),
-                              width: 1.4,
-                            ),
-                          ),
-                          child: const Icon(
-                            Icons.logout_rounded,
-                            color: Colors.white,
-                            size: 35,
+                            color: const Color(0xFFB88A43).withValues(alpha: .16),
                           ),
                         ),
-                        const SizedBox(height: 15),
-                        const Text(
-                          'له اپلیکیشن څخه وتل؟',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 19,
-                            fontWeight: FontWeight.w900,
+                      ),
+                      Positioned(
+                        bottom: -75,
+                        right: -45,
+                        child: Container(
+                          width: 190,
+                          height: 190,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: const Color(0xFF65B5A0).withValues(alpha: .13),
                           ),
                         ),
-                        const SizedBox(height: 7),
-                        Text(
-                          'ایا غواړئ له ادبي خزانه څخه ووځئ؟',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: .88),
-                            fontSize: 12,
-                            height: 1.6,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(18, 19, 18, 18),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 49),
-                              foregroundColor: colors.onSurface,
-                              side: BorderSide(
-                                color: colors.outlineVariant,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(23, 27, 23, 22),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TweenAnimationBuilder<double>(
+                              tween: Tween(begin: .72, end: 1),
+                              duration: const Duration(milliseconds: 850),
+                              curve: Curves.elasticOut,
+                              builder: (context, value, child) =>
+                                  Transform.scale(scale: value, child: child),
+                              child: Container(
+                                width: 91,
+                                height: 91,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      Color(0xFFE4C27F),
+                                      Color(0xFFB77928),
+                                      Color(0xFF80501F),
+                                    ],
+                                  ),
+                                  border: Border.all(
+                                    color: Colors.white.withValues(alpha: .78),
+                                    width: 2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: const Color(0xFFD5A34D).withValues(alpha: .35),
+                                      blurRadius: 27,
+                                      spreadRadius: 2,
+                                    ),
+                                  ],
+                                ),
+                                child: const Icon(
+                                  Icons.logout_rounded,
+                                  color: Colors.white,
+                                  size: 39,
+                                ),
                               ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
                             ),
-                            onPressed: () =>
-                                Navigator.pop(dialogContext, false),
-                            child: const Text(
-                              'نه، پاتې کېږم',
+                            const SizedBox(height: 21),
+                            const Text(
+                              'له ادبي خزانې څخه وتل؟',
+                              textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 11),
-                        Expanded(
-                          child: FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: colors.error,
-                              foregroundColor: colors.onError,
-                              minimumSize: const Size(0, 49),
-                              elevation: 2,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                            ),
-                            onPressed: () =>
-                                Navigator.pop(dialogContext, true),
-                            icon: const Icon(
-                              Icons.logout_rounded,
-                              size: 17,
-                            ),
-                            label: const Text(
-                              'هو، ووځم',
-                              style: TextStyle(
-                                fontSize: 12,
+                                color: Colors.white,
+                                fontSize: 21,
                                 fontWeight: FontWeight.w900,
+                                letterSpacing: -.3,
                               ),
                             ),
-                          ),
+                            const SizedBox(height: 9),
+                            Text(
+                              'ایا ډاډه یاست چې غواړئ له دې ښکلي ادبي سفر څخه ووځئ؟',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: .84),
+                                fontSize: 12.5,
+                                height: 1.8,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () =>
+                                        Navigator.pop(dialogContext, false),
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(0, 51),
+                                      foregroundColor: Colors.white,
+                                      side: BorderSide(
+                                        color: Colors.white.withValues(alpha: .48),
+                                      ),
+                                      backgroundColor: Colors.white.withValues(alpha: .08),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(17),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'پاتې کېږم',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: FilledButton.icon(
+                                    onPressed: () =>
+                                        Navigator.pop(dialogContext, true),
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: const Color(0xFFE5BD75),
+                                      foregroundColor: const Color(0xFF183B32),
+                                      minimumSize: const Size(0, 51),
+                                      elevation: 5,
+                                      shadowColor: const Color(0xFFD6A34A).withValues(alpha: .4),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(17),
+                                      ),
+                                    ),
+                                    icon: const Icon(Icons.exit_to_app_rounded, size: 18),
+                                    label: const Text(
+                                      'هو، وځم',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 13),
+                            Text(
+                              'ادبي خزانه • د شعر او ادب نړۍ',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: .55),
+                                fontSize: 10,
+                                letterSpacing: .25,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
