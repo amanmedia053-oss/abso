@@ -1872,104 +1872,174 @@ class _PoetryShellState extends State<PoetryShell> {
   Widget _luxuryBottomNavigation() {
     final colors = Theme.of(context).colorScheme;
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final labels = widget.language == 'en' ? ['Home','Favorites','About','Settings'] : widget.language == 'fa' ? ['خانه','پسندیده‌ها','درباره ما','تنظیمات'] : ['کور','خوښ شوي','زموږ په اړه','تنظیمات'];
-    const items = <(IconData, IconData)>[(Icons.home_outlined,Icons.home_rounded),(Icons.favorite_border_rounded,Icons.favorite_rounded),(Icons.info_outline_rounded,Icons.info_rounded),(Icons.settings_outlined,Icons.settings_rounded)];
+    final labels = widget.language == 'en'
+        ? ['Home', 'Favorites', 'About', 'Settings']
+        : widget.language == 'fa'
+            ? ['خانه', 'پسندیده‌ها', 'درباره ما', 'تنظیمات']
+            : ['کور', 'خوښ شوي', 'زموږ په اړه', 'تنظیمات'];
+    const items = <(IconData, IconData)>[
+      (Icons.home_outlined, Icons.home_rounded),
+      (Icons.favorite_border_rounded, Icons.favorite_rounded),
+      (Icons.info_outline_rounded, Icons.info_rounded),
+      (Icons.settings_outlined, Icons.settings_rounded),
+    ];
+
     return SafeArea(
       top: false,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(12, 5, 12, 10),
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
-        decoration: BoxDecoration(
-          color: dark ? const Color(0xFF1B1D2B) : Colors.white,
-          borderRadius: BorderRadius.circular(27),
-          border: Border.all(
-            color: colors.outlineVariant.withValues(alpha: .42),
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: dark ? .22 : .075),
-              blurRadius: 25,
-              spreadRadius: 1,
-              offset: const Offset(0, 8),
-            ),
-          ],
-        ),
-        child: Row(
-          children: List.generate(items.length, (index) {
-            final selected = selectedPage == index;
-            final item = items[index];
-            return Expanded(
-              child: Semantics(
-                button: true,
-                selected: selected,
-                label: labels[index],
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(17),
-                  onTap: () => _selectPage(index),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 280),
-                    curve: Curves.easeOutCubic,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    padding: EdgeInsets.symmetric(
-                      horizontal: selected ? 3 : 0,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      gradient: selected
-                          ? const LinearGradient(
-                              begin: Alignment.topRight,
-                              end: Alignment.bottomLeft,
-                              colors: [
-                                Color(0xFF153F37),
-                                Color(0xFF245B50),
-                                Color(0xFFB77928),
-                              ],
-                            )
-                          : null,
-                      borderRadius: BorderRadius.circular(19),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AnimatedScale(
-                          scale: selected ? 1.08 : 1,
-                          duration: const Duration(milliseconds: 240),
-                          child: Icon(
-                            selected ? item.$2 : item.$1,
-                            size: 22,
-                            color: selected
-                                ? Colors.white
-                                : colors.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        AnimatedDefaultTextStyle(
-                          duration: const Duration(milliseconds: 220),
-                          style: TextStyle(
-                            fontFamily: widget.fontName,
-                            fontSize: selected ? 9.5 : 9,
-                            height: 1.2,
-                            fontWeight: selected
-                                ? FontWeight.w900
-                                : FontWeight.w600,
-                            color: selected
-                                ? Colors.white
-                                : colors.onSurfaceVariant,
-                          ),
-                          child: Text(
-                            labels[index],
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 5, 12, 10),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(30),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 8),
+              decoration: BoxDecoration(
+                color: dark
+                    ? const Color(0xD91A2928)
+                    : const Color(0xDDFEFCF6),
+                borderRadius: BorderRadius.circular(30),
+                border: Border.all(
+                  color: dark
+                      ? Colors.white.withValues(alpha: .16)
+                      : const Color(0xFFB58A4B).withValues(alpha: .28),
+                  width: 1.15,
                 ),
+                boxShadow: [
+                  BoxShadow(
+                    color: dark
+                        ? const Color(0xFF000000).withValues(alpha: .30)
+                        : const Color(0xFF244C40).withValues(alpha: .12),
+                    blurRadius: 30,
+                    spreadRadius: 1,
+                    offset: const Offset(0, 10),
+                  ),
+                  BoxShadow(
+                    color: const Color(0xFFC49A58).withValues(alpha: dark ? .10 : .13),
+                    blurRadius: 18,
+                    offset: const Offset(0, -3),
+                  ),
+                ],
               ),
-            );
-          }),
+              child: Row(
+                children: List.generate(items.length, (index) {
+                  final selected = selectedPage == index;
+                  final item = items[index];
+                  return Expanded(
+                    child: Semantics(
+                      button: true,
+                      selected: selected,
+                      label: labels[index],
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(23),
+                        splashColor: const Color(0xFFC49A58).withValues(alpha: .13),
+                        highlightColor: Colors.transparent,
+                        onTap: () => _selectPage(index),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 420),
+                          curve: Curves.easeOutCubic,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          padding: EdgeInsets.symmetric(
+                            horizontal: selected ? 5 : 2,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            gradient: selected
+                                ? LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: dark
+                                        ? const [
+                                            Color(0xCC286052),
+                                            Color(0xCC173D36),
+                                            Color(0xB88C642F),
+                                          ]
+                                        : const [
+                                            Color(0xF02C6959),
+                                            Color(0xF01D5147),
+                                            Color(0xE0A87535),
+                                          ],
+                                  )
+                                : null,
+                            borderRadius: BorderRadius.circular(22),
+                            border: selected
+                                ? Border.all(
+                                    color: Colors.white.withValues(alpha: .24),
+                                  )
+                                : null,
+                            boxShadow: selected
+                                ? [
+                                    BoxShadow(
+                                      color: const Color(0xFF1C5549)
+                                          .withValues(alpha: dark ? .25 : .20),
+                                      blurRadius: 15,
+                                      offset: const Offset(0, 5),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 360),
+                                switchInCurve: Curves.elasticOut,
+                                switchOutCurve: Curves.easeIn,
+                                transitionBuilder: (child, animation) =>
+                                    ScaleTransition(
+                                  scale: animation,
+                                  child: FadeTransition(
+                                    opacity: animation,
+                                    child: child,
+                                  ),
+                                ),
+                                child: Icon(
+                                  selected ? item.$2 : item.$1,
+                                  key: ValueKey('nav-icon-$index-$selected'),
+                                  size: selected ? 23 : 21,
+                                  color: selected
+                                      ? Colors.white
+                                      : colors.onSurfaceVariant.withValues(alpha: .88),
+                                ),
+                              ),
+                              AnimatedSize(
+                                duration: const Duration(milliseconds: 320),
+                                curve: Curves.easeOutCubic,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: AnimatedDefaultTextStyle(
+                                    duration: const Duration(milliseconds: 300),
+                                    curve: Curves.easeOutCubic,
+                                    style: TextStyle(
+                                      fontFamily: widget.fontName,
+                                      fontSize: selected ? 9.5 : 8.8,
+                                      height: 1.15,
+                                      fontWeight: selected
+                                          ? FontWeight.w900
+                                          : FontWeight.w600,
+                                      color: selected
+                                          ? Colors.white
+                                          : colors.onSurfaceVariant,
+                                    ),
+                                    child: Text(
+                                      labels[index],
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+              ),
+            ),
+          ),
         ),
       ),
     );
