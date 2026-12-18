@@ -135,9 +135,9 @@ class AppNotificationService {
     required String title,
     required String body,
   }) async {
-    if (type != 'poems' && type != 'images') return;
+    if (type != 'poems' && type != 'images') return null;
     final user = FirebaseAuth.instance.currentUser;
-    if (user == null || user.isAnonymous) return;
+    if (user == null || user.isAnonymous) return null;
     try {
       final idToken = await user.getIdToken();
       final response = await http.post(
