@@ -6076,11 +6076,16 @@ class _ImageAlbumsAdminPageState extends State<ImageAlbumsAdminPage> {
         if (!current.exists || (current.value ?? '').toString().isEmpty) await albumRef.child('coverUrl').set(url);
       }
       final albumTitle = (await albumRef.child('title').get()).value?.toString() ?? 'انځوریز البوم';
-      await AppNotificationService.sendBroadcast(
+      final notificationError = await AppNotificationService.sendBroadcast(
         type: 'images', eventId: 'album_${albumId}_${DateTime.now().microsecondsSinceEpoch}',
         title: 'نوي انځورونه اضافه شول',
         body: '${files.length} انځورونه په «$albumTitle» البوم کې اضافه شول.');
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(files.length.toString() + ' انځورونه البوم ته اضافه شول.')));
+      if (mounted) {
+        final message = notificationError == null
+            ? '${files.length} انځورونه البوم ته اضافه شول او خبرتیا ولېږل شوه.'
+            : 'انځورونه اضافه شول، خو خبرتیا ونه لېږل شوه: $notificationError';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      }
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('د انځورونو اپلوډ ناکام شو: ' + e.toString())));
     } finally { if (mounted) setState(() => busy = false); }
